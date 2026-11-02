@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { UploadFile } from 'antd/es/upload/interface'
 import axios, { AxiosError } from 'axios'
 import { UploadListContainer } from '@components/Operations/components/FileUpload/UploadListContainer'
-import FileViewerContainer from '@components/FileViewerContainer/FileViewerContainer'
+import InlineFilePreview from '@fields/FileUpload/components/InlineFilePreview/InlineFilePreview'
 import SingleFileUpload from './components/SingleFileUpload'
 import ReadOnlySingleFileUpload from './components/ReadOnlySingleFileUpload'
 import { useAppDispatch, useAppSelector } from '@store'
@@ -16,8 +16,11 @@ import { actions } from '@actions'
 import { BaseFieldProps } from '@components/Field/Field'
 import { RowMetaField } from '@interfaces/rowMeta'
 import { CustomWidgetTypes, FileUploadFieldMeta } from '@interfaces/widget'
-import { DataValue } from '@cxbox-ui/core'
+import { DataValue, WidgetTypes } from '@cxbox-ui/core'
 import { useFileIconClick } from '@fields/FileUpload/hooks'
+import cn from 'classnames'
+import styles from './FileUpload.less'
+import inlineFilePreview from '@fields/FileUpload/components/InlineFilePreview/InlineFilePreview'
 
 interface Props extends Omit<BaseFieldProps, 'meta'> {
     value: string
@@ -212,21 +215,81 @@ const FileUpload: React.FunctionComponent<Props> = ({
         }
     }, [isInlineMode, widgetMeta?.type])
 
-    if (widgetMeta?.type === CustomWidgetTypes.FilePreview && displayFileViewer && isInlineMode) {
-        return <FileViewerContainer isInline={true} widgetName={widgetName as string} fieldKey={fieldMeta?.key} />
+    if (widgetMeta?.type && displayFileViewer && isInlineMode) {
+        if (widgetMeta.type === CustomWidgetTypes.FilePreview) {
+            return (
+                <InlineFilePreview
+                    widgetName={widgetName as string}
+                    fieldKey={fieldMeta?.key}
+                    error={!!metaError}
+                    forceHeight="100%"
+                    pagination
+                />
+            )
+        }
+
+        // fixme:
+        // if (
+        //     [WidgetTypes.Info, CustomWidgetTypes.AdditionalInfo].includes(widgetMeta.type as WidgetTypes) ||
+        //     (widgetMeta.type === WidgetTypes.Form && readOnly)
+        // ) {
+        //     return (
+        //         <InlineFilePreview
+        //             widgetName={widgetName as string}
+        //             fieldKey={fieldMeta?.key}
+        //             disabled={true}
+        //             // AdditionalInfo is a read-only display widget: hide the image control buttons
+        //             hideImageControl={widgetMeta?.type === CustomWidgetTypes.AdditionalInfo || preview.hideImageControl}
+        //         />
+        //     )
+        // }
     }
 
     if (readOnly) {
         const diffProps = getReadOnlyDiffProps()
 
         return (
-            <ReadOnlySingleFileUpload
-                fileName={fileName}
-                downloadUrl={downloadUrl}
-                onDownload={handleDownload}
-                {...diffProps}
-                onFileIconClick={displayFileViewer ? handleFileIconClick : undefined}
-            />
+            <>
+                <ReadOnlySingleFileUpload
+                    fileName={fileName}
+                    downloadUrl={downloadUrl}
+                    onDownload={handleDownload}
+                    {...diffProps}
+                    onFileIconClick={displayFileViewer ? handleFileIconClick : undefined}
+                />
+
+                {downloadUrl && displayFileViewer && isInlineMode && (
+                    <div
+                        className={cn({
+                            [styles.inlineFilePreviewWithUpload]: downloadUrl
+                        })}
+                    >
+                        <InlineFilePreview
+                            widgetName={widgetName as string}
+                            fieldKey={fieldMeta?.key}
+                            error={!!metaError}
+                            fileAccept={fileAccept}
+                            uploadUrl={uploadUrl}
+                            hideImageControl={preview.hideImageControl}
+                            customRequest={customRequest}
+                            beforeUpload={beforeUpload}
+                            onStartUpload={onStartUpload}
+                            onProgressUpload={onProgressUpload}
+                            onUploadSuccess={onUploadSuccess}
+                            onUploadFailed={onUploadFailed}
+                            onFileDelete={onFileDelete}
+                            disabled={
+                                disabled ||
+                                !!(
+                                    widgetMeta?.type &&
+                                    ([WidgetTypes.Info, CustomWidgetTypes.AdditionalInfo].includes(widgetMeta.type as WidgetTypes) ||
+                                        (widgetMeta.type === WidgetTypes.Form && readOnly))
+                                )
+                            }
+                        />
+                    </div>
+                )}
+            </>
         )
     }
 
@@ -250,6 +313,39 @@ const FileUpload: React.FunctionComponent<Props> = ({
                 onFileIconClick={displayFileViewer ? handleFileIconClick : undefined}
                 onDownload={handleDownload}
             />
+
+            {downloadUrl && displayFileViewer && isInlineMode && (
+                <div
+                    className={cn(styles.inlineFilePreviewEdit, {
+                        [styles.inlineFilePreviewWithUpload]: downloadUrl
+                    })}
+                >
+                    <InlineFilePreview
+                        widgetName={widgetName as string}
+                        fieldKey={fieldMeta?.key}
+                        error={!!metaError}
+                        fileAccept={fileAccept}
+                        uploadUrl={uploadUrl}
+                        hideImageControl={preview.hideImageControl}
+                        customRequest={customRequest}
+                        beforeUpload={beforeUpload}
+                        onStartUpload={onStartUpload}
+                        onProgressUpload={onProgressUpload}
+                        onUploadSuccess={onUploadSuccess}
+                        onUploadFailed={onUploadFailed}
+                        onFileDelete={onFileDelete}
+                        disabled={
+                            disabled ||
+                            !!(
+                                widgetMeta?.type &&
+                                ([WidgetTypes.Info, CustomWidgetTypes.AdditionalInfo].includes(widgetMeta.type as WidgetTypes) ||
+                                    (widgetMeta.type === WidgetTypes.Form && readOnly))
+                            )
+                        }
+                    />
+                </div>
+            )}
+
             <UploadListContainer
                 ref={callbackRef}
                 addedFileList={getAddedFileList()}

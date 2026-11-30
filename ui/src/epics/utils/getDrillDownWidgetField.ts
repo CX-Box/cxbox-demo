@@ -11,7 +11,7 @@ const getDrillDownWidgetField = (state: RootState, widgetName: string, bcName: s
         state.view.widgets.find(item => item.name === widgetName && item.bcName === bcName) ??
         state.view.widgets.find(item => item.bcName === bcName)
 
-    return widget?.fields.find((field: any) => field.key === fieldKey) as WidgetFieldBase | undefined
+    return (widget?.fields as WidgetFieldBase[] | undefined)?.find(field => field.key === fieldKey)
 }
 
 export default getDrillDownWidgetField

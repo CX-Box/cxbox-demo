@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { shallowEqual } from 'react-redux'
+import { Spin } from 'antd'
 import cn from 'classnames'
 import Button from '@components/ui/Button/Button'
 import Pagination from '@components/ui/Pagination/Pagination'
@@ -11,6 +12,7 @@ import AssocSelectionTable from './components/AssocSelectionTable'
 import AssocTitle from './components/AssocTitle'
 import { useAppDispatch, useAppSelector } from '@store'
 import { useOperationInProgress } from '@hooks/useOperationInProgress'
+import { useWidgetLoading } from '@hooks/useWidgetLoading'
 import { useFilterRecords } from './hooks/useFilterRecords'
 import { EMPTY_ARRAY } from '@constants'
 import { actions, BcFilter, interfaces, PendingValidationFailsFormat, WidgetTableMeta } from '@cxbox-ui/core'
@@ -63,6 +65,7 @@ function DefaultAssocListPopup({ meta, isFilter }: DefaultAssocListPopupProps) {
     const dispatch = useAppDispatch()
 
     const isOperationInProgress = useOperationInProgress(popupBcName || '')
+    const { showSpinner } = useWidgetLoading(bcName)
 
     const { selectedFilterRecords, handleSelect, handleDeleteTag, handleSelectAll } = useFilterRecords(filter)
 
@@ -181,7 +184,7 @@ function DefaultAssocListPopup({ meta, isFilter }: DefaultAssocListPopupProps) {
             widgetName={meta.name}
             footer={
                 <>
-                    <Pagination meta={meta} />
+                    <Pagination meta={meta} disabled={showSpinner} />
 
                     <div className={styles.actions}>
                         <Button
@@ -200,11 +203,18 @@ function DefaultAssocListPopup({ meta, isFilter }: DefaultAssocListPopupProps) {
             }
             wrapProps={isFilter ? { 'data-test-filter-popup': true } : undefined}
         >
-            {isFilter ? (
-                <SelectionTable meta={meta} selectedRecords={selectedFilterRecords} onSelect={handleSelect} onSelectAll={handleSelectAll} />
-            ) : (
-                <AssocSelectionTable meta={meta} />
-            )}
+            <Spin spinning={showSpinner}>
+                {isFilter ? (
+                    <SelectionTable
+                        meta={meta}
+                        selectedRecords={selectedFilterRecords}
+                        onSelect={handleSelect}
+                        onSelectAll={handleSelectAll}
+                    />
+                ) : (
+                    <AssocSelectionTable meta={meta} />
+                )}
+            </Spin>
         </Popup>
     )
 }

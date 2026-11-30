@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react'
 import { useDispatch } from 'react-redux'
 import { useTranslation } from 'react-i18next'
+import { Spin } from 'antd'
 import cn from 'classnames'
 import Popup from '@components/Popup/Popup'
 import Pagination from '../../../ui/Pagination/Pagination'
@@ -8,6 +9,8 @@ import Button from '../../../ui/Button/Button'
 import SelectionTable from './SelectionTable'
 import Title from './Title'
 import { useAppSelector } from '@store'
+import { useWidgetLoading } from '@hooks/useWidgetLoading'
+import { selectBcMetaInProgress } from '@selectors/selectors'
 import { actions } from '@cxbox-ui/core'
 import { AppWidgetTableMeta } from '@interfaces/widget'
 import styles from '../AssocListPopup.less'
@@ -18,6 +21,9 @@ interface PassiveAssocListPopupProps {
 
 function PassiveAssocListPopup({ meta }: PassiveAssocListPopupProps) {
     const assocValueKey = useAppSelector(state => state.view.popupData?.assocValueKey ?? '')
+    const { showSpinner } = useWidgetLoading(meta.bcName)
+    const metaInProgress = useAppSelector(selectBcMetaInProgress(meta.bcName))
+    const loading = showSpinner || (!!meta.options?.primary?.enabled && !!metaInProgress)
 
     const dispatch = useDispatch()
 
@@ -37,7 +43,7 @@ function PassiveAssocListPopup({ meta }: PassiveAssocListPopupProps) {
             widgetName={meta.name}
             footer={
                 <>
-                    <Pagination meta={meta} />
+                    <Pagination meta={meta} disabled={loading} />
                     <div className={styles.actions}>
                         <Button data-test-widget-list-close={true} onClick={onClose}>
                             {t('Close')}
@@ -46,7 +52,9 @@ function PassiveAssocListPopup({ meta }: PassiveAssocListPopupProps) {
                 </>
             }
         >
-            <SelectionTable meta={meta} disablePagination={true} />
+            <Spin spinning={loading}>
+                <SelectionTable meta={meta} disablePagination={true} />
+            </Spin>
         </Popup>
     )
 }

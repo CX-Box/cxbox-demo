@@ -3,13 +3,17 @@ import { Icon, Select } from 'antd'
 import cn from 'classnames'
 import styles from './Pagination.less'
 import { generateRange } from '@utils/range'
-import { useStompNotification } from '@components/WsNotifications/hooks'
+import { NotificationState } from '@interfaces/notification'
 
 export interface PaginationNotificationOwnProps {
     onChangePage?: () => void
 }
 
-interface PaginationNotificationProps extends PaginationNotificationOwnProps {}
+interface PaginationNotificationProps extends PaginationNotificationOwnProps {
+    state: NotificationState
+    changePage: (page: number, limit?: number) => void
+    disabled?: boolean
+}
 
 interface PageInfo {
     pageNumber: number
@@ -63,10 +67,9 @@ const generateDisplayedPageNumbers = (pageCount: number, currentPage: number, pa
     return pageNumbers
 }
 
-const Pagination = (props: PaginationNotificationProps) => {
+const Pagination = ({ state: notificationState, changePage: changeNotificationPage, disabled }: PaginationNotificationProps) => {
     const pagesToShow = PAGES_TO_SHOW
     const showSelectOptions = true
-    const { changePage: changeNotificationPage, state: notificationState } = useStompNotification()
     const notificationCount = notificationState.count
     const page = notificationState.page
     const limit = notificationState.limit
@@ -110,7 +113,7 @@ const Pagination = (props: PaginationNotificationProps) => {
     return (
         <>
             {showPagination && (
-                <div className={styles.container}>
+                <div className={cn(styles.container, { [styles.disabledContainer]: disabled })}>
                     <div className={styles.pagination}>
                         <div
                             onKeyUp={onPrevPage}

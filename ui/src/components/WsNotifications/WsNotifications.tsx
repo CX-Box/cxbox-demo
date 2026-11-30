@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Icon, Modal, Table } from 'antd'
+import { Icon, Modal, Spin, Table } from 'antd'
 import { useEffect } from 'react'
 import cn from 'classnames'
 import { AxiosError } from 'axios'
@@ -24,8 +24,9 @@ interface NotificationProps {}
 export function WsNotifications(props: NotificationProps) {
     const { t } = useTranslation()
     const [selectedRowKeys, setSelectedRowKeys] = useState([])
+    const [loading, setLoading] = useState(false)
     const { visibility, toggleVisibility } = useViewPopupVisibility()
-    const notification = useStompNotification({ check: true })
+    const notification = useStompNotification({ check: true, onLoadingChange: setLoading })
     const { setRead, getList } = notification
 
     const containerRef = useRef<HTMLDivElement>(null)
@@ -101,7 +102,7 @@ export function WsNotifications(props: NotificationProps) {
     const footer = (
         <div className={styles.footerContainer}>
             <div className={styles.pagination}>
-                <Pagination />
+                <Pagination state={notification.state} changePage={notification.changePage} disabled={loading} />
             </div>
         </div>
     )
@@ -128,28 +129,30 @@ export function WsNotifications(props: NotificationProps) {
                     >
                         <div ref={tableRef} className={styles.tableWidgetContainer}>
                             <div className={styles.tableContainer}>
-                                <Table
-                                    rowKey="id"
-                                    rowClassName={record => (!record.isRead ? styles.notificationUnread : '')}
-                                    columns={columns}
-                                    dataSource={notification.state.data}
-                                    rowSelection={{
-                                        selectedRowKeys,
-                                        onChange: (selectedRows: any) => {
-                                            setSelectedRowKeys(selectedRows)
-                                        }
-                                    }}
-                                    pagination={false}
-                                    onRow={(record, rowIndex) => {
-                                        return {
-                                            onClick: () => {
-                                                if (!record.isRead) {
-                                                    notification.setRead([record.id])
+                                <Spin spinning={loading}>
+                                    <Table
+                                        rowKey="id"
+                                        rowClassName={record => (!record.isRead ? styles.notificationUnread : '')}
+                                        columns={columns}
+                                        dataSource={notification.state.data}
+                                        rowSelection={{
+                                            selectedRowKeys,
+                                            onChange: (selectedRows: any) => {
+                                                setSelectedRowKeys(selectedRows)
+                                            }
+                                        }}
+                                        pagination={false}
+                                        onRow={(record, rowIndex) => {
+                                            return {
+                                                onClick: () => {
+                                                    if (!record.isRead) {
+                                                        notification.setRead([record.id])
+                                                    }
                                                 }
                                             }
-                                        }
-                                    }}
-                                />
+                                        }}
+                                    />
+                                </Spin>
                             </div>
                         </div>
                     </Modal>

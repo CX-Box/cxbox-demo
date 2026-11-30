@@ -13,6 +13,7 @@ import { TableEventListeners } from 'antd/lib/table/interface'
 import { DataItem } from '@cxbox-ui/schema'
 import { PendingDataItem } from '@cxbox-ui/core'
 import { AppWidgetTableMeta } from '@interfaces/widget'
+import { useWidgetLoading } from '@hooks/useWidgetLoading'
 import styles from './PickListPopup.module.css'
 
 interface PickListPopupProps {
@@ -36,6 +37,7 @@ function PickListPopup({ meta }: PickListPopupProps) {
     }, shallowEqual)
 
     const showAssocFilter = useShowAssocFilter()
+    const { showSpinner } = useWidgetLoading(bcName)
 
     const dispatch = useDispatch()
 
@@ -87,7 +89,7 @@ function PickListPopup({ meta }: PickListPopupProps) {
             className={styles.popup}
         >
             <div className={styles.container}>
-                <Spin spinning={(pending?.length as number) > 0}>
+                <Spin spinning={(pending?.length as number) > 0 || showSpinner}>
                     <Table meta={meta} disableCellEdit={false} disableMassMode={true} onRow={onRow} />
                 </Spin>
             </div>

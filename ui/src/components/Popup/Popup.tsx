@@ -5,6 +5,7 @@ import cn from 'classnames'
 import Button from '@components/ui/Button/Button'
 import Pagination from '@components/ui/Pagination/Pagination'
 import { useAppSelector } from '@store'
+import { useWidgetLoading } from '@hooks/useWidgetLoading'
 import usePopupWidth from './hooks/usePopupWidth'
 import { interfaces } from '@cxbox-ui/core'
 import { ModalProps } from 'antd/lib/modal'
@@ -55,6 +56,7 @@ const Popup: FunctionComponent<PopupProps> = props => {
         return state.view.widgets.find(widget => widget.name === widgetName)
     })
     const { t } = useTranslation()
+    const { showSpinner } = useWidgetLoading(bcName)
 
     const computedWidth = usePopupWidth(containerRef, width, size)
 
@@ -63,7 +65,7 @@ const Popup: FunctionComponent<PopupProps> = props => {
             <div className={styles.footerContainer}>
                 {!disablePagination && widgetMeta && (
                     <div className={styles.pagination}>
-                        <Pagination meta={widgetMeta as interfaces.WidgetTableMeta} />
+                        <Pagination meta={widgetMeta as interfaces.WidgetTableMeta} disabled={showSpinner} />
                     </div>
                 )}
 
@@ -78,7 +80,17 @@ const Popup: FunctionComponent<PopupProps> = props => {
                 </div>
             </div>
         ),
-        [disablePagination, widgetMeta, onOkHandler, okButtonProps?.loading, defaultOkText, t, onCancelHandler, defaultCancelText]
+        [
+            disablePagination,
+            widgetMeta,
+            showSpinner,
+            onOkHandler,
+            okButtonProps?.loading,
+            defaultOkText,
+            t,
+            onCancelHandler,
+            defaultCancelText
+        ]
     )
 
     return (

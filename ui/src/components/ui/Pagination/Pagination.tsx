@@ -8,9 +8,10 @@ import { useAlternativePaginationValidation } from '@features/pagination/hooks/u
 export interface DefaultPaginationProps {
     meta: AppWidgetMeta
     disabledLimit?: boolean
+    disabled?: boolean
 }
 
-function Pagination({ meta, disabledLimit }: DefaultPaginationProps) {
+function Pagination({ meta, disabledLimit, disabled }: DefaultPaginationProps) {
     const pagination = usePaginationMode(meta)
     useAlternativePaginationValidation(meta, pagination)
 
@@ -20,7 +21,13 @@ function Pagination({ meta, disabledLimit }: DefaultPaginationProps) {
 
     if (pagination.type === 'nextAndPreviousSmart') {
         return (
-            <ArrowPaginationContainer meta={meta} alternativeType={pagination.alternativeType} disabledLimit={disabledLimit} mode="smart" />
+            <ArrowPaginationContainer
+                meta={meta}
+                alternativeType={pagination.alternativeType}
+                disabledLimit={disabledLimit}
+                disabled={disabled}
+                mode="smart"
+            />
         )
     } else if (pagination.type === 'nextAndPreviousWithHasNext') {
         return (
@@ -28,11 +35,14 @@ function Pagination({ meta, disabledLimit }: DefaultPaginationProps) {
                 meta={meta}
                 alternativeType={pagination.alternativeType}
                 disabledLimit={disabledLimit}
+                disabled={disabled}
                 mode="default"
             />
         )
     } else if (pagination.type === 'nextAndPreviousWithCount') {
-        return <DefaultPagination meta={meta} alternativeType={pagination.alternativeType} disabledLimit={disabledLimit} />
+        return (
+            <DefaultPagination meta={meta} alternativeType={pagination.alternativeType} disabledLimit={disabledLimit} disabled={disabled} />
+        )
     } else {
         return null
     }

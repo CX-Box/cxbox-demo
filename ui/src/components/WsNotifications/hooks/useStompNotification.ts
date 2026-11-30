@@ -7,7 +7,12 @@ import { changeNotification } from '@actions'
 import { CxBoxApiInstance as instance } from '../../../api'
 import { initialState } from '../../../reducers/notification'
 
-export function useStompNotification({ check = false } = {}) {
+interface UseStompNotificationParams {
+    check?: boolean
+    onLoadingChange?: (loading: boolean) => void
+}
+
+export function useStompNotification({ check = false, onLoadingChange }: UseStompNotificationParams = {}) {
     const notificationState = useAppSelector(state => state.notification)
 
     const dispatch = useDispatch()
@@ -39,6 +44,7 @@ export function useStompNotification({ check = false } = {}) {
 
     const getList = useCallback(
         (page: number = initialState.page, limit: number = initialState.limit) => {
+            onLoadingChange?.(true)
             instance
                 .getNotificationList(page, limit)
                 .then(response => {
@@ -49,9 +55,12 @@ export function useStompNotification({ check = false } = {}) {
                 .catch((error: AxiosError) => {
                     console.error('Error while loading notification list', error)
                 })
+                .finally(() => {
+                    onLoadingChange?.(false)
+                })
             getCount()
         },
-        [dispatch, getCount]
+        [dispatch, getCount, onLoadingChange]
     )
 
     const getCurrentPage = useCallback(() => {

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.cxbox.api.data.dto.DataResponseDTO;
+import org.cxbox.core.util.filter.FuzzySearch;
 import org.cxbox.core.util.filter.SearchParameter;
 import org.cxbox.core.util.filter.provider.impl.DictionaryValueProvider;
 import org.cxbox.core.util.filter.provider.impl.EnumValueProvider;
@@ -18,6 +19,7 @@ import org.demo.entity.enums.ClientStatus;
 @NoArgsConstructor
 public abstract class ClientAbstractDTO extends DataResponseDTO {
 
+	@FuzzySearch
 	@SearchParameter(name = "fullName")
 	private String fullName;
 

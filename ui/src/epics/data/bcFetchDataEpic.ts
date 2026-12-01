@@ -37,6 +37,7 @@ import { CustomWidgetTypes } from '@interfaces/widget'
 import { getAssocTreeSelectedNodeIds } from '@utils/getAssocTreeSelectedNodeIds'
 import { selectBcFilters, selectBcUrlRowMeta, selectHasBcTree } from '@selectors/selectors'
 import { getAllDataFromTree, getTreeFieldKeys } from '@utils/tree'
+import { createTreeInitAction } from '../utils/createTreeInitAction'
 
 const {
     checkShowCondition,
@@ -387,8 +388,16 @@ export const bcFetchDataEpic: RootEpic = (action$, state$, { api, utils }) =>
                     hasFilters = hasAppliedFilters || Boolean(defaultFilterGroupName) || bcDefaultFilters.length > 0
                 }
 
+                // A tree hidden by a show condition after a tab change has no state yet: it gets the settings of its widget,
+                // as on a view change. An existing tree keeps its search mode and pagination type.
+                const hasTreeState = selectHasBcTree(state, bcName)
+                const treeInitAction =
+                    !hasTreeState && treeWidget
+                        ? createTreeInitAction(state, treeWidget, true)
+                        : treeActions.initTree({ bcName, reset: true, ...getTreeFieldKeys(treeWidget) })
+
                 return concat(
-                    resetTree ? of(treeActions.initTree({ bcName, reset: true, ...getTreeFieldKeys(treeWidget) })) : EMPTY,
+                    resetTree ? of(treeInitAction) : EMPTY,
                     setDefaultFilters,
                     of(
                         treeActions.fetchChildNodeData({

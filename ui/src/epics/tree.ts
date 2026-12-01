@@ -51,12 +51,12 @@ import {
     TREE_SHOW_MORE_AUTO_FETCH_ENABLED,
     TREE_SHOW_MORE_AUTO_FETCH_MAX_REQUESTS,
     DEFAULT_PATH_RESTORE_NEST_LEVEL,
-    normalizeTreeSearchModes,
     TREE_ROOT_ID
 } from '@constants/tree'
 import { getWidgetPaginationType } from '@features/pagination/utils/common'
 import { getTreePaginationControlsState } from '@components/widgets/Table/tree/utils/getTreePaginationControlsState'
 import { cancelRequestActionTypes, cancelRequestEpic } from '@utils/cancelRequestEpic'
+import { createTreeInitAction } from './utils/createTreeInitAction'
 
 interface PageResponse {
     data: DataItem[]
@@ -156,17 +156,6 @@ const getIdsFilterParams = (ids: string[]) =>
 
 const getTreeUserFilters = (state: RootState, bcName: string, parentIdFieldKey: string) =>
     (selectBcFilters(state, bcName) ?? []).filter(filter => filter.fieldName !== parentIdFieldKey)
-
-export const createTreeInitAction = (state: RootState, treeWidget: AppWidgetMeta, reset = false) => {
-    const treeFieldKeys = getTreeFieldKeys(treeWidget)
-    return treeActions.initTree({
-        bcName: treeWidget.bcName,
-        reset,
-        searchMode: normalizeTreeSearchModes(treeWidget.options?.tree?.searchModes)[0],
-        paginationType: getPaginationType(state, treeWidget),
-        ...treeFieldKeys
-    })
-}
 
 export const logTreeIncompatibleConflicts = (widgets: AppWidgetMeta[] | undefined, state: RootState) => {
     if (!widgets || widgets.length === 0) {

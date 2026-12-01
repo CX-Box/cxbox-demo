@@ -1,4 +1,4 @@
-import React, { ReactNode, useCallback, useEffect, useMemo } from 'react'
+import React, { ReactNode, useCallback, useMemo } from 'react'
 import { TableProps as AntdTableProps } from 'antd/es/table'
 import { actions } from '@actions'
 import Operations from '@components/Operations/Operations'
@@ -14,7 +14,8 @@ import { useWidgetPaginationLimit } from '@features/pagination/hooks/useWidgetPa
 import { useRowMetaWithCache } from '@hooks/useRowMetaWithCache'
 import { AppWidgetGroupingHierarchyMeta, AppWidgetTableMeta } from '@interfaces/widget'
 import type { TreeSearchModes } from '@interfaces/widget'
-import { selectBcTree } from '@selectors/selectors'
+import { selectBcFilters, selectBcTree } from '@selectors/selectors'
+import { getTreeFieldKeys } from '@utils/tree'
 import { useAppSelector } from '@store'
 import { useDispatch } from 'react-redux'
 import styles from './Table.less'
@@ -168,14 +169,8 @@ function TreeTable<T extends CustomDataItem>({
     )
 
     const exportConfig = widget.options?.export
-    const showExport = false ?? exportConfig?.enabled
-    useEffect(() => {
-        if (exportConfig?.enabled) {
-            console.log(
-                `"${widget.type}" "${widget.name}": options.export is not supported yet - Excel export for Tree-like widgets will be supported soon.`
-            )
-        }
-    }, [exportConfig?.enabled, widget.name, widget.type])
+    const showExport = exportConfig?.enabled
+    const userFilters = useAppSelector(state => selectBcFilters(state, bcName))
 
     const showSaveFiltersButton = widget.options?.filterSetting?.enabled
     const showPaginationLimit = !hideLimitOptions
@@ -188,6 +183,15 @@ function TreeTable<T extends CustomDataItem>({
         fields: resultedFields,
         title: exportConfig?.title ?? widget.title
     })
+
+    /**
+     * The export of a tree is the whole business component, flat: the filter by the parent is the way the tree loads a
+     * node, not a filter of the user, so it is not sent, as in `getTreeUserFilters` of the tree epics.
+     */
+    const exportTree = useCallback(() => {
+        const { parentIdFieldKey } = getTreeFieldKeys(widget)
+        return exportTable({ filters: (userFilters ?? []).filter(filter => filter.fieldName !== parentIdFieldKey) })
+    }, [exportTable, userFilters, widget])
 
     const handleChangeSearchMode = useCallback(
         (searchMode: TreeSearchModes) => {
@@ -223,7 +227,7 @@ function TreeTable<T extends CustomDataItem>({
                 showUp={false}
                 onChangeColumns={transfer.toggleVisibility}
                 onResetColumns={resetSetting}
-                onExport={exportTable}
+                onExport={exportTree}
                 onSaveFilters={filterSetting.toggleVisibility}
                 onCollapseAll={() => false}
                 onChangeGroupingMode={() => false}

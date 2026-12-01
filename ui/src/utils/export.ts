@@ -64,6 +64,7 @@ export async function exportTable(
     })
 
     let fullData: DataItem[] = []
+    const paginationParams = getPaginationParamsForExportTable(appExportExcelLimit, limit, page)
 
     if (hasData) {
         const resultData = await lastValueFrom(
@@ -71,7 +72,7 @@ export async function exportTable(
                 ...filtersObj,
                 ...sortersObj,
                 _export: 'Excel',
-                ...getPaginationParamsForExportTable(appExportExcelLimit, limit, page)
+                ...paginationParams
             }).pipe(map(response => response.data))
         )
         if (resultData) {
@@ -80,7 +81,14 @@ export async function exportTable(
     }
     let parsedData = fullData
 
-    if (parsedData?.length < total) {
+    /**
+     * The backend returned as many rows as the export asked for, so there may be more of them.
+     * `total` alone is not enough for a tree: its count is the number of the root records, while the file holds the
+     * records of the whole business component (CXBOX-1478).
+     */
+    const limitReached = parsedData?.length >= paginationParams._limit
+
+    if (parsedData?.length < total || limitReached) {
         openNotification({
             type: 'warning',
             message: t('The table contains a large amount of data - only the first rows are presented in the report', {

@@ -28,6 +28,7 @@ import org.demo.service.cxbox.inner.CalendarService;
 import org.demo.service.cxbox.inner.ClientContactService;
 import org.demo.service.cxbox.inner.ClientPickListService;
 import org.demo.service.cxbox.inner.ClientReadWriteService;
+import org.demo.service.cxbox.inner.ClientSuggestionService;
 import org.demo.service.cxbox.inner.ContactMultivalueService;
 import org.demo.service.cxbox.inner.ContactPickListService;
 import org.demo.service.cxbox.inner.DashboardClientActivitiesService;
@@ -59,6 +60,7 @@ public enum CxboxRestController implements EnumBcIdentifier {
 	//application
 	clientStats(ClientStatsService.class),
 	client(ClientReadWriteService.class),
+	clientSuggestion(ClientSuggestionService.class),
 		contact(client, ClientContactService.class),
 	clientEdit(ClientReadWriteService.class),
 		clientSaleGraph(clientEdit, ClientSalesGraphService.class),

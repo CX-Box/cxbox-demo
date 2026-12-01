@@ -1,0 +1,22 @@
+{
+  "name": "clientSuggestionPickList",
+  "title": "",
+  "type": "PickListPopup",
+  "bc": "clientSuggestion",
+  "showCondition": [],
+  "limit": 20,
+  "fields": [
+    {
+      "title": "",
+      "key": "fullName",
+      "type": "input"
+    },
+    {
+      "title": "Address",
+      "key": "address",
+      "type": "input"
+    }
+  ],
+  "axisFields": [],
+  "chart": []
+}

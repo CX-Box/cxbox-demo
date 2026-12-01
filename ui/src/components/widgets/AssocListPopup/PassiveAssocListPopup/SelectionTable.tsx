@@ -37,6 +37,7 @@ export const SelectionTable = ({ ...props }: SelectionTableProps) => {
                             checked={
                                 !!selectedRecords.find(selectedRecord => selectedRecord.id === record.id && selectedRecord.options.primary)
                             }
+                            onClick={e => e.stopPropagation()}
                             onChange={e => {
                                 changeItem(record, { primary: e.target.checked ?? null })
                             }}

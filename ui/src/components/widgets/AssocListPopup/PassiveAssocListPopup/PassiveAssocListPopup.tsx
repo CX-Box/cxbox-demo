@@ -10,7 +10,7 @@ import SelectionTable from './SelectionTable'
 import Title from './Title'
 import { useAppSelector } from '@store'
 import { useWidgetLoading } from '@hooks/useWidgetLoading'
-import { selectBcMetaInProgress } from '@selectors/selectors'
+// import { selectBcMetaInProgress } from '@selectors/selectors'
 import { actions } from '@cxbox-ui/core'
 import { AppWidgetTableMeta } from '@interfaces/widget'
 import styles from '../AssocListPopup.less'
@@ -22,8 +22,11 @@ interface PassiveAssocListPopupProps {
 function PassiveAssocListPopup({ meta }: PassiveAssocListPopupProps) {
     const assocValueKey = useAppSelector(state => state.view.popupData?.assocValueKey ?? '')
     const { showSpinner } = useWidgetLoading(meta.bcName)
-    const metaInProgress = useAppSelector(selectBcMetaInProgress(meta.bcName))
-    const loading = showSpinner || (!!meta.options?.primary?.enabled && !!metaInProgress)
+    // FIXME: lock for primary is disabled. Click on the primary checkbox no longer selects the row (stopPropagation in SelectionTable),
+    //  so row-meta is not requested and metaInProgress is not needed. Restore if the race comes back.
+    // const metaInProgress = useAppSelector(selectBcMetaInProgress(meta.bcName))
+    // const loading = showSpinner || (!!meta.options?.primary?.enabled && !!metaInProgress)
+    const loading = showSpinner
 
     const dispatch = useDispatch()
 

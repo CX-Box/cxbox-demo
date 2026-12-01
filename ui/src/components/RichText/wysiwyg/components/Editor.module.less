@@ -113,6 +113,11 @@
     width: 100%;
   }
 
+  /* Validation error (e.g. an empty mandatory field): the same red frame as the other field types */
+  .has-error .editor {
+    border-color: var(--field-error-border-color);
+  }
+
   .editor:has(:global(.editor__content[disabled])) {
     background: var(--field-disabled-bg-color);
     color: var(--field-disabled-color);

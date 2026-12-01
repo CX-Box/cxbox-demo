@@ -73,9 +73,12 @@ interface BcFetchContextOptions {
 
 export const buildBcFetchContext = (state: RootState, bcName: string, options: BcFetchContextOptions = {}) => {
     const { widgets } = state.view
+    // The widget of the request may show another bc: refreshBC passes the widget of the action, a bc without widgets
+    // on the view is loaded with the widget of its descendant. The settings come from a widget of this bc when the view has one.
     const widget =
-        (options.widgetName ? widgets?.find(item => item.name === options.widgetName) : undefined) ??
-        widgets?.find(item => item.bcName === bcName)
+        widgets?.find(item => item.name === options.widgetName && item.bcName === bcName) ??
+        widgets?.find(item => item.bcName === bcName) ??
+        widgets?.find(item => item.name === options.widgetName)
     const bc = state.screen.bo.bc[bcName]
 
     if (!widget || !bc) {

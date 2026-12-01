@@ -11,7 +11,7 @@ import { DataItem } from '@cxbox-ui/schema'
  * @returns A tuple of three values:
  * - operationsRef - assign this reference to `<RowOperationsButton />`
  * - parentRef - assign this reference to common parent of `<RowOperationsButton />` and `<Table />`
- * - handleRowHover - `onMouseEnter`/`onMouseLeave` pair for antd `<Table onRow />` property
+ * - handleRowHover - `onMouseEnter`/`onMouseMove`/`onMouseLeave` handlers for antd `<Table onRow />` property
  */
 export function useRowMenu() {
     const operationsRef = React.useRef<RowOperationsButtonInstance>()

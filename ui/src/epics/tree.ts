@@ -1,23 +1,5 @@
 import { RootEpic, RootState } from '@store'
-import {
-    catchError,
-    concat,
-    concatWith,
-    EMPTY,
-    expand,
-    filter,
-    from,
-    ignoreElements,
-    last,
-    map,
-    mergeMap,
-    Observable,
-    of,
-    race,
-    switchMap,
-    take,
-    tap
-} from 'rxjs'
+import { catchError, concat, concatWith, EMPTY, expand, filter, from, last, map, mergeMap, Observable, of, race, switchMap } from 'rxjs'
 import { AnyAction } from 'redux'
 import { DataItem, OperationTypeCrud, utils, WidgetFieldBase } from '@cxbox-ui/core'
 import { actions } from '@actions'
@@ -30,6 +12,7 @@ import { FIELDS } from '@constants'
 import { isDefined } from '@utils/isDefined'
 import { buildBcFetchContext, getBcFetchSideEffects } from './data/bcFetchDataEpic'
 import { getTreeDeleteCursor } from './view'
+import { cancelByTreeReload } from './utils/cancelByTreeReload'
 import { DEFAULT_PAGE, MAIN_DEFAULT_PAGINATION_TYPE, PaginationMode } from '@constants/pagination'
 import { isDataItemMatchedByFilters } from '@utils/filterMatch'
 import {
@@ -125,25 +108,6 @@ export const fetchPagesUntilDataChanges = ({
         last()
     )
 }
-
-/**
- * Stops a request of a tree when the tree is reloaded: the first root page is requested again (a record change of the
- * parent, an action, a page, a sorter). What the request brings belongs to the tree before the reload.
- * The reload owns the loading state of the root, so nothing is emitted here.
- */
-const cancelByTreeReload = (action$: Observable<AnyAction>, bcName: string, cancel?: () => void) =>
-    action$.pipe(
-        filter(
-            action =>
-                treeActions.fetchChildNodeData.match(action) &&
-                action.payload.bcName === bcName &&
-                !isDefined(action.payload.parentId) &&
-                !action.payload.more
-        ),
-        take(1),
-        tap(() => cancel?.()),
-        ignoreElements()
-    )
 
 const getPaginationType = (state: RootState, widget?: AppWidgetMeta) =>
     widget ? state.screen.alternativePagination?.[widget.name] ?? getWidgetPaginationType(widget) : MAIN_DEFAULT_PAGINATION_TYPE

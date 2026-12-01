@@ -317,11 +317,11 @@ export const bcFetchDataEpic: RootEpic = (action$, state$, { api, utils }) =>
 
                 const isPopupOpen = showViewPopup.match(action)
                 // A root load replaces the whole tree: after a parent record change the old rows belong to another record.
+                // Like a load of a bc, it also sets the cursor, requests the row meta and loads the children.
                 const resetTree =
                     bcFetchDataRequest.match(action) || bcForceUpdate.match(action) || bcChangePage.match(action) || isPopupOpen
                 // The tree may be loaded before its widget is shown (a show condition): the keys come from the widget.
                 const treeWidget = isTreeWidget(widget) ? widget : widgets?.find(item => item.bcName === bcName && isTreeWidget(item))
-                const withBcDataSideEffects = bcFetchDataRequest.match(action) || resetTree
 
                 const isAssocTreePopupOpen = isPopupOpen && widget.type === CustomWidgetTypes.AssocTreePopup
 
@@ -393,7 +393,7 @@ export const bcFetchDataEpic: RootEpic = (action$, state$, { api, utils }) =>
                             parentId: hasFilters ? undefined : null,
                             page: fetchParams._page,
                             limit: fetchParams._limit,
-                            bcDataRequestAction: withBcDataSideEffects ? action : undefined
+                            bcDataRequestAction: resetTree ? action : undefined
                         })
                     )
                 )

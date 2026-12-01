@@ -22,6 +22,10 @@ cxbox:
     multipart-resolver:
       enabled: false
     default-date: 1970.01.01
+  search:
+    fuzzy:
+      enabled: ${SEARCH_FUZZY_ENABLED:false}
+      threshold: 0.4
   meta:
     dev-panel-enabled: ${DEV_PANEL_ENABLED:true}
     validation:

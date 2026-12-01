@@ -1,0 +1,32 @@
+{
+  "name": "clientEditSuggestion",
+  "title": "Client name (suggestion from DB, CXBOX-1456)",
+  "type": "Form",
+  "bc": "clientEdit",
+  "fields": [
+    {
+      "label": "Client Name",
+      "key": "fullName",
+      "type": "suggestionPickList",
+      "popupBcName": "clientSuggestion",
+      "pickMap": {
+        "fullName": "fullName",
+        "address": "address"
+      }
+    }
+  ],
+  "options": {
+    "layout": {
+      "rows": [
+        {
+          "cols": [
+            {
+              "fieldKey": "fullName",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

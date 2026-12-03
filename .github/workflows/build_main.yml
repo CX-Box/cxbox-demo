@@ -134,7 +134,7 @@ jobs:
             sudo docker compose -f docker-compose-prod.yml up -d --wait -t 60
             docker ps
 
-  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ---
+  # --- Telegram notifications (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, optional TELEGRAM_THREAD_ID) ---
   # main: message when the deploy starts. Any branch: message when a job failed. No message on success or cancel.
   notify-start:
     if: github.ref == 'refs/heads/main'

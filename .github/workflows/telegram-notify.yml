@@ -5,6 +5,9 @@ name: Telegram notify
 #   - on main: when the workflow starts and when it finishes (with status)
 #   - on any other branch: only when something failed
 # Needs secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (pass them with `secrets: inherit`).
+# Optional secret TELEGRAM_THREAD_ID: id of the topic of the group to post into
+# (the number before the message id in a message link t.me/c/<chat>/<topic>/<message>);
+# without it the message goes to the General topic.
 on:
   workflow_call:
     inputs:
@@ -23,6 +26,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
           STATUS: ${{ inputs.status }}
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
@@ -43,9 +47,14 @@ jobs:
           esac
           MESSAGE=$(printf '%s %s\nRepository: %s\nBranch: %s\nWorkflow: %s\nBy: %s\n%s' \
             "$ICON" "$TEXT" "$REPOSITORY" "$BRANCH" "$WORKFLOW" "$ACTOR" "$RUN_URL")
+          THREAD_ARG=()
+          if [ -n "$TELEGRAM_THREAD_ID" ]; then
+            THREAD_ARG=(--data-urlencode "message_thread_id=${TELEGRAM_THREAD_ID}")
+          fi
           HTTP_CODE=$(curl --silent --show-error --output /tmp/telegram-response.json --write-out '%{http_code}' \
             --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            "${THREAD_ARG[@]}" \
             --data-urlencode "text=${MESSAGE}" \
             --data-urlencode "disable_web_page_preview=true")
           if [ "$HTTP_CODE" != "200" ]; then

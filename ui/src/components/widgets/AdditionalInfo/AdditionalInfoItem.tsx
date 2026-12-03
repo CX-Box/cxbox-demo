@@ -8,6 +8,7 @@ import { AdditionalInfoWidgetMeta } from '@interfaces/widget'
 import { AdditionalInfoHeader } from '@components/widgets/AdditionalInfo/AdditionalInfoHeader'
 import styles from './AdditionalInfoItem.module.css'
 import FieldBaseThemeWrapper from '@components/FieldBaseThemeWrapper/FieldBaseThemeWrapper'
+import { isHiddenFieldByMeta, isHiddenFieldByRowMeta } from '@utils/widgetGrid'
 
 interface Props {
     meta: AdditionalInfoWidgetMeta
@@ -28,16 +29,10 @@ export const AdditionalInfoItem: React.FC<Props> = ({ meta, cursor, rowMeta }) =
                 options?.layout?.rows.map((row, rowIndex) => {
                     return (
                         <Row key={rowIndex} gutter={[8, 18]}>
-                            {(rowMeta
-                                ? row.cols.filter(field => {
-                                      const fieldMeta = rowMeta.fields?.find(f => f.key === field.fieldKey)
-                                      return fieldMeta ? !fieldMeta.hidden : true
-                                  })
-                                : row.cols
-                            ).map(col => {
+                            {row.cols.map(col => {
                                 const field = flattenWidgetFields.find(f => f.key === col.fieldKey)
 
-                                return field ? (
+                                return field && !isHiddenFieldByMeta(field) && !isHiddenFieldByRowMeta(field.key, rowMeta?.fields) ? (
                                     <React.Fragment key={col.fieldKey}>
                                         <Col span={12} className={styles.rowLabel}>
                                             {field.label}

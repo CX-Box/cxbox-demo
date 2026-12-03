@@ -94,23 +94,16 @@ export const processScreensOnLogin = (screens: SessionScreen[]) => {
                         }
 
                         if (['clientViewAdditionalInfo'].includes(aWidget.name)) {
-                            ;(aWidget.options as any).layout.rows[1].cols[0].fieldKey = 'brief'
-                            for (const aField of aWidget.fields as any[]) {
-                                if (aField.key === 'address') {
-                                    aField.label = 'Brief'
-                                    aField.key = 'brief'
-                                    aField.type = 'fileUpload'
-                                    // aField.type = 'hidden'
-                                    aField.fileIdKey = 'briefId'
-
-                                    aField.minRows = 5
-                                    aField.preview = {
-                                        ...aField.preview,
-                                        enabled: true,
-                                        mode: 'inline'
-                                    }
-                                }
-                            }
+                            ;(aWidget.fields as any[]).push({
+                                label: 'Brief',
+                                key: 'brief',
+                                type: 'fileUpload',
+                                // type: 'hidden',
+                                fileIdKey: 'briefId',
+                                minRows: 5,
+                                preview: { enabled: true, mode: 'inline' }
+                            })
+                            ;(aWidget.options as any).layout.rows.push({ cols: [{ fieldKey: 'brief', span: 12 }] })
                         }
                     }
                 }

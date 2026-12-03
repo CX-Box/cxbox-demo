@@ -1,20 +1,14 @@
 import React, { useCallback, useMemo } from 'react'
-import { UploadFile, UploadProps } from 'antd/es/upload/interface'
 import { useTranslation } from 'react-i18next'
-import cn from 'classnames'
 import FileViewer from '@components/FileViewer/FileViewer'
 import FullscreenLayout from '@components/FileViewerContainer/components/FullscreenLayout'
-import Header, { HeaderOperation } from '@components/FileViewerContainer/components/Header'
-import Button from '@components/ui/Button/Button'
-import Upload from '@components/Upload'
+import Header from '@components/FileViewerContainer/components/Header'
 import ArrowPagination from '@components/ui/ArrowPagination/ArrowPagination'
 import { useFlatFormFields } from '@hooks/useFlatFormFields'
 import { useFileFieldData } from '@hooks/useFileFieldData'
 import { useArrowPagination } from '@components/ui/ArrowPagination/ArrowPagination.hooks'
-import { useVisibility } from '@hooks/useVisibility'
 import { useWindowSize } from '@hooks/useWindowSize'
 import { useAppDispatch, useAppSelector } from '@store'
-import { buildBcUrl } from '@utils/buildBcUrl'
 import { trimString } from '@utils/fileViewer'
 import { actions } from '@actions'
 import { WidgetField } from '@cxbox-ui/schema'
@@ -22,49 +16,32 @@ import { FileUploadFieldMeta } from '@interfaces/widget'
 import { selectBc, selectBcDataItem, selectWidget } from '@selectors/selectors'
 import styles from './InlineFilePreview.less'
 import ImageControlButtons from '@components/FileViewer/components/ImageControlButtons/ImageControlButtons'
-import { INLINE_PREVIEW_MIN_ROWS, TEMP_DEFAULT_ROW_SIZE } from '@constants/fileViewer'
+
+// the same value as the height of .fullscreenHeader in InlineFilePreview.less
+const FULLSCREEN_HEADER_HEIGHT = 80
 
 interface InlineFilePreviewProps {
     widgetName?: string
     fieldKey?: string
-    disabled?: boolean
-    // hides the lower image control buttons (rotate/zoom/rollback/fullscreen)
+    // hides the image control buttons (rotate/zoom/rollback/fullscreen) of the inline preview. Fullscreen always has them
     hideImageControl?: boolean
-    fileAccept?: string
-    uploadUrl?: string
-    customRequest?: UploadProps['customRequest']
-    beforeUpload?: UploadProps['beforeUpload']
-    onStartUpload?: (file: UploadFile) => void
-    onProgressUpload?: (event: ProgressEvent & { percent?: number }, file: UploadFile) => void
-    onUploadSuccess?: (response: any, file: UploadFile) => void
-    onUploadFailed?: (error: any, response: any, file: UploadFile) => void
-    onFileDelete?: () => void
-    // height of the inline wrapper. Defaults to a fixed row height (the field case);
-    // the FilePreview widget passes '100%' so the viewer fills its container.
-    forceHeight?: string
     // enables record/file pagination across the field (the FilePreview widget case).
     pagination?: boolean
     // red border around the inline preview when the field has a validation error
     error?: boolean
+    // fullscreen is controlled by the parent: the eye icon of the field opens it
+    fullscreen: boolean
+    onChangeFullscreen: (value: boolean) => void
 }
 
 function InlineFilePreview({
     widgetName,
     fieldKey = '',
-    disabled = false,
     hideImageControl,
-    fileAccept,
-    uploadUrl,
-    customRequest,
-    beforeUpload,
-    onStartUpload,
-    onProgressUpload,
-    onUploadSuccess,
-    onUploadFailed,
-    onFileDelete,
-    forceHeight,
     pagination = false,
-    error = false
+    error = false,
+    fullscreen,
+    onChangeFullscreen
 }: InlineFilePreviewProps) {
     const dispatch = useAppDispatch()
     const { t } = useTranslation()
@@ -73,16 +50,12 @@ function InlineFilePreview({
     const flatFields = useFlatFormFields(widget?.fields || []) as WidgetField[]
     const widgetField = flatFields.find(field => field.key === fieldKey) as FileUploadFieldMeta | undefined
 
-    const { fileSource, fileIdKey = '', preview, minRows } = widgetField ?? {}
+    const { fileSource, fileIdKey = '', preview } = widgetField ?? {}
 
     // the inline preview is not a popup: it always shows the active record
     const recordId = useAppSelector(state => selectBc(state, widget?.bcName)?.cursor)
     const record = useAppSelector(selectBcDataItem(widget?.bcName, recordId)) as Record<string, string> | undefined
     const { fileName = '', downloadUrl } = useFileFieldData(widget?.bcName, recordId, fieldKey, fileIdKey, fileSource)
-
-    const bcName = widget?.bcName as string
-    const bcUrl = buildBcUrl(bcName, true)
-    void useAppSelector(state => state.view.rowMeta[bcName]?.[bcUrl])
 
     const paginationProps = useArrowPagination(widget, pagination ? undefined : '')
 
@@ -92,23 +65,31 @@ function InlineFilePreview({
         }
     }, [dispatch, downloadUrl, fileName])
 
-    const onDelete = useCallback(() => onFileDelete?.(), [onFileDelete])
-
-    const { visibility: fullscreen, changeVisibility: setFullscreen } = useVisibility(false)
-    const handleCloseFullscreen = useCallback(() => setFullscreen(false), [setFullscreen])
+    const handleCloseFullscreen = useCallback(() => onChangeFullscreen(false), [onChangeFullscreen])
     const fullscreenWindowSize = useWindowSize()
 
-    const renderImageFooter = useCallback(
+    // the buttons of the inline preview only open the fullscreen, the fullscreen ones close it
+    const renderInlineFooter = useCallback(
         ({ displayType, imageControl }) => {
-            if (hideImageControl) {
+            if (hideImageControl || displayType !== 'image' || !imageControl) {
                 return null
             }
 
-            return displayType === 'image' ? (
-                <ImageControlButtons fullScreen={fullscreen} imageControl={imageControl} onChangeFullScreen={setFullscreen} />
-            ) : null
+            return <ImageControlButtons imageControl={imageControl} fullScreen={false} onChangeFullScreen={onChangeFullscreen} />
         },
-        [fullscreen, setFullscreen, hideImageControl]
+        [onChangeFullscreen, hideImageControl]
+    )
+
+    // fullscreen always has the buttons: hideImageControl is for the inline preview only
+    const renderFullscreenFooter = useCallback(
+        ({ displayType, imageControl }) => {
+            if (displayType !== 'image' || !imageControl) {
+                return null
+            }
+
+            return <ImageControlButtons imageControl={imageControl} fullScreen={true} onChangeFullScreen={onChangeFullscreen} />
+        },
+        [onChangeFullscreen]
     )
 
     const title = useMemo(
@@ -117,6 +98,10 @@ function InlineFilePreview({
     )
 
     const hint = useMemo(() => (preview?.hintKey ? record?.[preview.hintKey] : undefined), [preview?.hintKey, record])
+
+    if (!fieldKey) {
+        return null
+    }
 
     const center = pagination ? (
         <div className={styles.headerCenter}>
@@ -127,75 +112,6 @@ function InlineFilePreview({
         </div>
     ) : undefined
 
-    const operations = useMemo<HeaderOperation[]>(() => {
-        if (pagination) {
-            return [
-                { icon: 'fullscreen', onClick: () => setFullscreen(true), label: 'Fullscreen' },
-                { icon: 'download', onClick: handleDownload, label: 'Download' }
-            ]
-        }
-
-        const ops: HeaderOperation[] = []
-
-        const addUploadOperation = customRequest && beforeUpload && onStartUpload && onProgressUpload && onUploadSuccess && onUploadFailed
-        // fixme: false for testing
-        if (addUploadOperation && !disabled && false) {
-            const uploadProps = {
-                name: 'file',
-                accept: fileAccept,
-                showUploadList: false,
-                action: uploadUrl,
-                customRequest,
-                beforeUpload,
-                onStart: onStartUpload,
-                onProgress: onProgressUpload,
-                onError: onUploadFailed,
-                onSuccess: onUploadSuccess
-            }
-
-            ops.push({
-                node: (
-                    <Upload className={styles.uploadWrapper} {...uploadProps}>
-                        <Button type="link" removeIndentation title={t('Upload')} icon="upload" />
-                    </Upload>
-                )
-            })
-        }
-
-        // fixme: false for testing
-        if (downloadUrl && !disabled && onFileDelete && false) {
-            ops.push({ icon: 'delete', onClick: onDelete, title: t('Delete'), removeIndentation: true })
-        }
-
-        if (downloadUrl) {
-            ops.push({ icon: 'download', onClick: handleDownload, title: t('Download'), removeIndentation: true })
-            ops.push({ icon: 'fullscreen', onClick: () => setFullscreen(true), title: t('Fullscreen'), removeIndentation: true })
-        }
-
-        return ops
-    }, [
-        pagination,
-        downloadUrl,
-        disabled,
-        onFileDelete,
-        onDelete,
-        handleDownload,
-        setFullscreen,
-        customRequest,
-        beforeUpload,
-        onStartUpload,
-        onProgressUpload,
-        onUploadSuccess,
-        onUploadFailed,
-        fileAccept,
-        uploadUrl,
-        t
-    ])
-
-    if (!fieldKey) {
-        return null
-    }
-
     const renderFullscreenContent = () => {
         const viewer = (
             <FileViewer
@@ -204,9 +120,9 @@ function InlineFilePreview({
                 url={downloadUrl}
                 view="full"
                 width={fullscreenWindowSize.width ?? 0}
-                height={fullscreenWindowSize.height ? fullscreenWindowSize.height - 80 : 0}
-                imageControlEnabled={!hideImageControl}
-                footer={renderImageFooter}
+                height={fullscreenWindowSize.height ? fullscreenWindowSize.height - FULLSCREEN_HEADER_HEIGHT : 0}
+                imageControlEnabled={true}
+                footer={renderFullscreenFooter}
             />
         )
 
@@ -219,19 +135,8 @@ function InlineFilePreview({
         )
     }
 
-    const inlineHeight = forceHeight ?? `${(minRows ?? INLINE_PREVIEW_MIN_ROWS) * TEMP_DEFAULT_ROW_SIZE}px`
-
     return (
-        <div className={styles.wrapper} style={{ height: inlineHeight }}>
-            <Header
-                className={cn(!pagination && styles.fieldHeader)}
-                theme="light"
-                title={title}
-                hint={hint}
-                operations={operations}
-                hideIfEmpty={true}
-            />
-
+        <div className={styles.wrapper}>
             <div className={styles.body}>
                 <FileViewer
                     error={error}
@@ -241,7 +146,7 @@ function InlineFilePreview({
                     width="100%"
                     height="100%"
                     imageControlEnabled={!hideImageControl}
-                    footer={renderImageFooter}
+                    footer={renderInlineFooter}
                 />
 
                 {pagination && (

@@ -37,7 +37,6 @@ import {
     nodeShadowColor,
     nodeTextColor
 } from './constants'
-import { WidgetListField } from '@cxbox-ui/core'
 import { RelationGraphWidgetMeta } from '@interfaces/widget'
 import { FlowAnalysisGraphConfig } from '@ant-design/graphs/es/components/flow-analysis-graph'
 import { IEdge, INode } from './interfaces'
@@ -94,7 +93,9 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
     }, [hasDuplicates, initialData, sourceNodeKey, targetNodeKey, nodeFieldMeta?.width, edges?.labelFieldKeys, nodes?.descriptionFieldKeys])
 
     const onClick = useCallback(
-        (itemId: string, valueFieldMeta?: WidgetListField) => {
+        (itemId: string, itemType: 'node' | 'edge') => {
+            const valueFieldMeta = itemType === 'node' ? nodeFieldMeta : edgeFieldMeta
+
             if (valueFieldMeta?.drillDown) {
                 dispatch(
                     actions.userDrillDown({
@@ -108,8 +109,16 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
                 dispatch(actions.bcSelectRecord({ bcName, cursor: itemId }))
             }
         },
-        [bcName, dispatch, name]
+        [bcName, dispatch, edgeFieldMeta, name, nodeFieldMeta]
     )
+
+    // The graph binds its clicks once, in onReady. A tab with a graph of the same business component keeps
+    // the graph and gives it the new widget, so the click calls the handler of the current widget.
+    const onClickRef = useRef(onClick)
+
+    useEffect(() => {
+        onClickRef.current = onClick
+    }, [onClick])
 
     const getEdgeFill = useCallback(
         (edgeId: string) => {
@@ -367,7 +376,7 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
                         const edgeId = (node as any).getInEdges()?.[0]?.getModel()?.edgeId
 
                         if (edgeId) {
-                            onClick(edgeId, nodeFieldMeta)
+                            onClickRef.current(edgeId, 'node')
                         }
                     })
 
@@ -375,7 +384,7 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
                         const itemId = evt.item?.getModel()?.edgeId as string
 
                         if (itemId) {
-                            onClick(itemId, edgeFieldMeta)
+                            onClickRef.current(itemId, 'edge')
                         }
                     })
 
@@ -384,7 +393,7 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
                     graph.on('node:drag', updateAnchors)
                 }
             },
-        [data, dragNode, edgeFieldMeta, edges?.type, getEdgeFill, initialData, mode, nodeFieldMeta, onClick, targetNodeKey]
+        [data, dragNode, edges?.type, getEdgeFill, initialData, mode, nodeFieldMeta, targetNodeKey]
     )
 
     useEffect(() => {

@@ -1,0 +1,32 @@
+name: Telegram message
+
+# Sends one message to the build chat (same secrets and topic as the build messages, see telegram-notify.yml).
+# Started by hand or by the local routine "cxbox-demo autofix" through `gh workflow run telegram_message.yml`.
+# Works only for the workflow file on the default branch (main).
+on:
+  workflow_dispatch:
+    inputs:
+      status:
+        description: Kind of the message
+        required: true
+        type: choice
+        options:
+          - autofix-pr
+          - autofix-dry-run
+          - infra-rerun
+          - needs-human
+      details:
+        description: Text of the message (failed run, branch, short analysis, PR link)
+        required: false
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  send:
+    uses: ./.github/workflows/telegram-notify.yml
+    secrets: inherit
+    with:
+      status: ${{ inputs.status }}
+      details: ${{ inputs.details }}

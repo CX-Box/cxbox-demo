@@ -1,23 +1,21 @@
 import React, { useCallback, useEffect, useMemo } from 'react'
 import { useDispatch } from 'react-redux'
-import { useTranslation } from 'react-i18next'
 import Popup from '@components/ui/Popup/Popup'
 import FileViewer from '@components/FileViewer/FileViewer'
 import ArrowPagination from '@components/ui/ArrowPagination/ArrowPagination'
-import FullscreenLayout from './components/FullscreenLayout'
+import FullscreenFileViewer from '@components/FileViewer/components/FullscreenFileViewer/FullscreenFileViewer'
 import { useAppSelector } from '@store'
 import { useArrowPagination } from '@components/ui/ArrowPagination/ArrowPagination.hooks'
-import { useWindowSize } from '@hooks/useWindowSize'
 import { useVisibility } from '@hooks/useVisibility'
 import { trimString } from '@utils/fileViewer'
 import { actions } from '@actions'
 import { WidgetField } from '@cxbox-ui/schema'
 import { FileViewerPopupOptions } from '@interfaces/view'
 import { AppWidgetMeta, FileUploadFieldMeta } from '@interfaces/widget'
-import styles from './FileViewerContainer.less'
-import { usePopupFormWidget } from '@components/FileViewerContainer/hooks/usePopupFormWidget'
+import styles from './FileViewerPopup.less'
+import { usePopupFormWidget } from '@components/FileViewerPopup/hooks/usePopupFormWidget'
 import { selectBc, selectBcDataItem, selectWidget } from '@selectors/selectors'
-import Header, { HeaderProps } from '@components/FileViewerContainer/components/Header'
+import FileViewerHeader, { FileViewerHeaderProps } from '@components/FileViewer/components/FileViewerHeader/FileViewerHeader'
 import ImageControlButtons from '@components/FileViewer/components/ImageControlButtons/ImageControlButtons'
 import { useFileFieldData } from '@hooks/useFileFieldData'
 import InnerWidget from '@components/InnerWidget/InnerWidget'
@@ -28,14 +26,13 @@ const POPUP_WIDTH = 808
 const VIEWER_WIDTH = 760
 const VIEWER_HEIGHT = 760
 
-interface FileViewerContainerProps {
+interface FileViewerPopupProps {
     widgetName?: string
     fieldKey?: string
 }
 
-function FileViewerContainer({ widgetName, fieldKey }: FileViewerContainerProps) {
+function FileViewerPopup({ widgetName, fieldKey }: FileViewerPopupProps) {
     const dispatch = useDispatch()
-    const { t } = useTranslation()
 
     const popupData = useAppSelector(state => state.view.popupData)
     const { active, calleeWidgetName, options } = popupData ?? {}
@@ -70,7 +67,6 @@ function FileViewerContainer({ widgetName, fieldKey }: FileViewerContainerProps)
         [calleeWidgetName, dispatch, options]
     )
     const paginationProps = useArrowPagination(widget, shownRecordId, showRecord)
-    const windowSize = useWindowSize()
     const { visibility: fullscreen, changeVisibility: setFullscreen } = useVisibility(false)
     const { internalWidget, isLoading, internalWidgetOperations } = usePopupFormWidget(widget as AppWidgetMeta)
 
@@ -97,7 +93,7 @@ function FileViewerContainer({ widgetName, fieldKey }: FileViewerContainerProps)
         }
     }, [dispatch, downloadUrl, fileName])
 
-    const commonHeaderProps: Pick<HeaderProps, 'title' | 'hint'> = useMemo(
+    const commonHeaderProps: Pick<FileViewerHeaderProps, 'title' | 'hint'> = useMemo(
         () => ({
             title: preview?.titleKey ? record?.[preview.titleKey] : trimString(fileName),
             hint: preview?.hintKey ? record?.[preview.hintKey] : undefined
@@ -147,44 +143,21 @@ function FileViewerContainer({ widgetName, fieldKey }: FileViewerContainerProps)
 
     return (
         <>
-            <FullscreenLayout
-                title={
-                    <Header
-                        {...commonHeaderProps}
-                        className={styles.fullscreenHeader}
-                        theme="dark"
-                        center={
-                            <div className={styles.headerCenter}>
-                                {t('number of total', {
-                                    number: paginationProps.currentIndex + 1,
-                                    total: paginationProps.total
-                                })}
-                            </div>
-                        }
-                        operations={[{ icon: 'download', onClick: handleDownload, label: 'Download' }]}
-                        onClose={mode === 'onlyFullscreen' ? handleCancel : handleCloseFullscreen}
-                    />
-                }
-                content={
-                    <ArrowPagination mode="fullscreen" {...paginationProps}>
-                        <FileViewer
-                            fileName={fileName}
-                            url={downloadUrl}
-                            view="full"
-                            width={windowSize.width ?? 0}
-                            height={windowSize.height ? windowSize.height - 80 : 0}
-                            imageControlEnabled={true}
-                            footer={renderFullscreenFileViewerFooter}
-                        />
-                    </ArrowPagination>
-                }
+            <FullscreenFileViewer
+                {...commonHeaderProps}
                 visible={visible && fullscreen}
+                fileName={fileName}
+                url={downloadUrl}
+                footer={renderFullscreenFileViewerFooter}
+                pagination={paginationProps}
+                onDownload={handleDownload}
+                onClose={mode === 'onlyFullscreen' ? handleCancel : handleCloseFullscreen}
             />
 
             <Popup
                 visible={visible && !fullscreen}
                 title={
-                    <Header
+                    <FileViewerHeader
                         {...commonHeaderProps}
                         className={styles.popupHeader}
                         theme="light"
@@ -235,4 +208,4 @@ function FileViewerContainer({ widgetName, fieldKey }: FileViewerContainerProps)
     )
 }
 
-export default React.memo(FileViewerContainer)
+export default React.memo(FileViewerPopup)

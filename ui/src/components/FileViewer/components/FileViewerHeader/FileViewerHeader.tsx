@@ -1,11 +1,11 @@
 import React, { ReactNode } from 'react'
-import styles from './Header.less'
+import styles from './FileViewerHeader.less'
 import Button from '@components/ui/Button/Button'
 import { useTranslation } from 'react-i18next'
 import { Icon } from 'antd'
 import cn from 'classnames'
 
-export interface HeaderOperation {
+export interface FileViewerHeaderOperation {
     icon?: string
     onClick?: () => void
     /** visible label (translation key); omit → icon only */
@@ -20,7 +20,7 @@ export interface HeaderOperation {
     node?: ReactNode
 }
 
-export interface HeaderProps {
+export interface FileViewerHeaderProps {
     className?: string
     theme?: 'light' | 'dark'
     title?: string
@@ -28,10 +28,10 @@ export interface HeaderProps {
     hideIfEmpty?: boolean
     onClose?: () => void
     center?: ReactNode
-    operations?: HeaderOperation[]
+    operations?: FileViewerHeaderOperation[]
 }
 
-function Header({ className, theme = 'light', title, hint, onClose, center, operations, hideIfEmpty }: HeaderProps) {
+function FileViewerHeader({ className, theme = 'light', title, hint, onClose, center, operations, hideIfEmpty }: FileViewerHeaderProps) {
     const { t } = useTranslation()
 
     if (hideIfEmpty && !(title || hint || operations?.length || center || onClose)) {
@@ -76,4 +76,4 @@ function Header({ className, theme = 'light', title, hint, onClose, center, oper
     )
 }
 
-export default Header
+export default FileViewerHeader

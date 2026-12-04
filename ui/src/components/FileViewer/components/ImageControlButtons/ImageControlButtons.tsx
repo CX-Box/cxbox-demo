@@ -4,7 +4,7 @@ import cn from 'classnames'
 import { useTranslation } from 'react-i18next'
 import Button from '@components/ui/Button/Button'
 import { ImageControl } from '@hooks/image'
-import { useDebouncedWidthResize } from '@hooks/useDebouncedWidthResize'
+import { useResizeObserver } from '@hooks/useResizeObserver'
 import menuItemStyles from '@components/RichText/common/components/MenuItem.module.less'
 import styles from './ImageControlButtons.less'
 
@@ -13,6 +13,8 @@ interface ControlItem {
     icon: string
     title: string
     action?: () => void
+    // the item in the "..." menu does not close the menu after a click: the button is clicked several times in a row (zoom)
+    keepMenuOpen?: boolean
 }
 
 type ControlGroup = ControlItem[]
@@ -21,14 +23,7 @@ interface ImageControlButtonsProps {
     imageControl: ImageControl | undefined
     fullScreen?: boolean
     onChangeFullScreen?: (value: boolean) => void
-    /**
-     * Keys of the buttons whose item in the "..." menu does not close the menu after a click.
-     * By default only zoom: the user usually clicks it several times in a row.
-     */
-    keepMenuOpenKeys?: string[]
 }
-
-const DEFAULT_KEEP_MENU_OPEN_KEYS = ['zoomIn', 'zoomOut']
 
 interface Layout {
     // how many groups stay on the toolbar, the rest go to the "..." menu
@@ -37,18 +32,37 @@ interface Layout {
     compact: boolean
 }
 
-const calculateLayout = (container: HTMLElement, measure: HTMLElement, groupsCount: number): Layout => {
-    const containerWidth = container.getBoundingClientRect().width
-    const fits = (row: Element | null) => !!row && row.getBoundingClientRect().width <= containerWidth + 0.5
-    const row = (name: string) => measure.querySelector(`[data-measure="${name}"]`)
+// the children of a measure row: group, separator, group, separator ... group, separator, "..." button
+const measureRowRects = (measure: HTMLElement, name: string) =>
+    Array.from(measure.querySelector(`[data-measure="${name}"]`)?.children ?? []).map(element => element.getBoundingClientRect())
 
-    if (fits(row('wide'))) {
+// the width of the first N groups with the separators between them: the groups are at the even places of the row
+const groupsWidth = (rects: DOMRect[], count: number) => rects[count * 2 - 2].right - rects[0].left
+
+const calculateLayout = (container: HTMLElement, measure: HTMLElement, groupsCount: number): Layout => {
+    const containerWidth = container.getBoundingClientRect().width + 0.5
+
+    // all the groups without the "..." button, the separators are wide
+    const wide = measureRowRects(measure, 'wide')
+
+    if (groupsWidth(wide, groupsCount) <= containerWidth) {
         return { visibleGroups: groupsCount, compact: false }
     }
 
-    // from "all groups" down: the toolbar with the hidden groups has the "..." button, it is measured in the row
-    for (let visible = groupsCount; visible >= 0; visible--) {
-        if (fits(row(`compact-${visible}`))) {
+    // the separators are narrow
+    const compact = measureRowRects(measure, 'compact')
+
+    if (groupsWidth(compact, groupsCount) <= containerWidth) {
+        return { visibleGroups: groupsCount, compact: true }
+    }
+
+    // some groups are hidden: the "..." button follows the last visible group through a separator, like the next group would.
+    // So the space between the end of the group and the next element (the separator with its margins) is taken from the row itself
+    const moreWidth = compact[compact.length - 1].width
+    const spaceToNext = compact[2].left - compact[0].right
+
+    for (let visible = groupsCount - 1; visible > 0; visible--) {
+        if (groupsWidth(compact, visible) + spaceToNext + moreWidth <= containerWidth) {
             return { visibleGroups: visible, compact: true }
         }
     }
@@ -56,12 +70,7 @@ const calculateLayout = (container: HTMLElement, measure: HTMLElement, groupsCou
     return { visibleGroups: 0, compact: true }
 }
 
-const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
-    imageControl,
-    fullScreen = false,
-    onChangeFullScreen,
-    keepMenuOpenKeys = DEFAULT_KEEP_MENU_OPEN_KEYS
-}) => {
+const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({ imageControl, fullScreen = false, onChangeFullScreen }) => {
     const { t } = useTranslation()
 
     const containerRef = useRef<HTMLDivElement>(null)
@@ -77,8 +86,8 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
                 { key: 'rotateClockwise', icon: 'redo', title: t('Rotate right'), action: imageControl?.rotateClockwise }
             ],
             [
-                { key: 'zoomIn', icon: 'zoom-in', title: t('Zoom in'), action: imageControl?.increaseScale },
-                { key: 'zoomOut', icon: 'zoom-out', title: t('Zoom out'), action: imageControl?.decreaseScale }
+                { key: 'zoomIn', icon: 'zoom-in', title: t('Zoom in'), action: imageControl?.increaseScale, keepMenuOpen: true },
+                { key: 'zoomOut', icon: 'zoom-out', title: t('Zoom out'), action: imageControl?.decreaseScale, keepMenuOpen: true }
             ],
             [{ key: 'rollback', icon: 'rollback', title: t('Reset'), action: imageControl?.rollbackChanges }]
         ]
@@ -111,7 +120,7 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
         updateLayout()
     }, [updateLayout, groups])
 
-    useDebouncedWidthResize(containerRef, updateLayout, 100)
+    useResizeObserver(containerRef, updateLayout)
 
     const renderGroup = (group: ControlGroup) => (
         <div className={styles.group}>
@@ -128,34 +137,30 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
         </div>
     )
 
-    const renderMore = (hiddenGroups: ControlGroup[], measuring: boolean) => {
-        const disabled = hiddenGroups.length === 0
-        const moreButton = <Button type="default" icon="ellipsis" disabled={disabled} data-test-image-control="More" />
+    const renderMoreButton = (disabled = false) => (
+        <Button type="default" icon="ellipsis" disabled={disabled} data-test-image-control="More" />
+    )
 
-        // the measure block only needs the size of the button, it must not create a dropdown
-        if (measuring) {
-            return moreButton
-        }
+    const renderMore = (hiddenGroups: ControlGroup[]) => {
+        const disabled = hiddenGroups.length === 0
 
         // Menu injects its props into the direct children only: no fragments here, the children are a flat array
         const menuChildren = hiddenGroups.flatMap((group, groupIndex) => [
             ...(groupIndex > 0 ? [<Menu.Divider key={`divider-${groupIndex}`} />] : []),
             ...group.map(item => {
-                const keepsMenuOpen = keepMenuOpenKeys.includes(item.key)
-
                 return (
                     <Menu.Item
                         key={item.key}
                         title={item.title}
-                        className={cn({ [styles.keepOpenItem]: keepsMenuOpen })}
+                        className={cn({ [styles.keepOpenItem]: item.keepMenuOpen })}
                         data-test-image-control={item.key}
                         // the item is clicked several times in a row (zoom): the browser must not select its text on a double click
-                        onMouseDown={keepsMenuOpen ? event => event.preventDefault() : undefined}
+                        onMouseDown={item.keepMenuOpen ? event => event.preventDefault() : undefined}
                         onClick={() => {
                             item.action?.()
 
-                            // the menu is controlled: only the buttons from keepMenuOpenKeys keep it open after a click
-                            if (!keepsMenuOpen) {
+                            // the menu is controlled: only the items with keepMenuOpen keep it open after a click
+                            if (!item.keepMenuOpen) {
                                 setMenuVisible(false)
                             }
                         }}
@@ -182,7 +187,7 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
                 visible={menuVisible && !disabled}
                 onVisibleChange={setMenuVisible}
             >
-                {moreButton}
+                {renderMoreButton(disabled)}
             </Dropdown>
         )
     }
@@ -191,7 +196,7 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
         <Divider type="vertical" className={cn(styles.separator, { [styles.compactSeparator]: compact })} />
     )
 
-    const renderRow = (visibleCount: number, compact: boolean, measuring = false) => {
+    const renderRow = (visibleCount: number, compact: boolean) => {
         const visible = groups.slice(0, visibleCount)
         const hidden = groups.slice(visibleCount)
 
@@ -206,12 +211,26 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
                 {hidden.length > 0 && (
                     <>
                         {visible.length > 0 && renderSeparator(compact)}
-                        {renderMore(hidden, measuring)}
+                        {renderMore(hidden)}
                     </>
                 )}
             </>
         )
     }
+
+    // the measure block has no dropdowns: only the sizes of the groups, the separators and the "..." button are needed
+    const renderMeasureRow = (compact: boolean) => (
+        <>
+            {groups.map((group, index) => (
+                <React.Fragment key={index}>
+                    {index > 0 && renderSeparator(compact)}
+                    {renderGroup(group)}
+                </React.Fragment>
+            ))}
+            {renderSeparator(compact)}
+            {renderMoreButton()}
+        </>
+    )
 
     return (
         <div
@@ -220,26 +239,15 @@ const ImageControlButtons: React.FC<ImageControlButtonsProps> = ({
                 event.stopPropagation()
             }}
         >
-            <div className={styles.toolbar}>
-                <div ref={containerRef} className={styles.container}>
-                    {renderRow(layout.visibleGroups, layout.compact)}
+            <div ref={containerRef} className={styles.container}>
+                {renderRow(layout.visibleGroups, layout.compact)}
 
-                    <div ref={measureRef} className={styles.measure} aria-hidden="true">
-                        <div data-measure="wide" className={styles.measureRow}>
-                            {renderRow(groups.length, false, true)}
-                        </div>
-                        {groups.map((_, index) => {
-                            const visible = groups.length - index
-
-                            return (
-                                <div key={visible} data-measure={`compact-${visible}`} className={styles.measureRow}>
-                                    {renderRow(visible, true, true)}
-                                </div>
-                            )
-                        })}
-                        <div data-measure="compact-0" className={styles.measureRow}>
-                            {renderRow(0, true, true)}
-                        </div>
+                <div ref={measureRef} className={styles.measure} aria-hidden="true">
+                    <div data-measure="wide" className={styles.measureRow}>
+                        {renderMeasureRow(false)}
+                    </div>
+                    <div data-measure="compact" className={styles.measureRow}>
+                        {renderMeasureRow(true)}
                     </div>
                 </div>
             </div>

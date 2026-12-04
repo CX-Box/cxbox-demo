@@ -12,9 +12,14 @@ on:
   workflow_call:
     inputs:
       status:
-        description: started | success | failure | skipped
+        description: started | success | failure | skipped | autofix-pr | infra-rerun | needs-human | autofix-dry-run
         required: true
         type: string
+      details:
+        description: Optional text appended to the message (autofix: failed branch, run, PR, short analysis)
+        required: false
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -28,6 +33,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
           STATUS: ${{ inputs.status }}
+          DETAILS: ${{ inputs.details }}
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
           WORKFLOW: ${{ github.workflow }}
@@ -43,10 +49,18 @@ jobs:
             success)   ICON="✅"; TEXT="SUCCESS" ;;
             failure)   ICON="❌"; TEXT="FAILED" ;;
             skipped)   ICON="⏭️"; TEXT="SKIPPED (no job ran)" ;;
+            autofix-pr)      ICON="🛠"; TEXT="AUTOFIX: PR with a fix opened" ;;
+            autofix-dry-run) ICON="🧪"; TEXT="AUTOFIX (dry run): a fix was prepared, nothing pushed" ;;
+            infra-rerun)     ICON="🔁"; TEXT="AUTOFIX: infrastructure failure, failed jobs restarted" ;;
+            needs-human)     ICON="🆘"; TEXT="AUTOFIX: needs a human" ;;
             *)         ICON="ℹ️"; TEXT="$STATUS" ;;
           esac
           MESSAGE=$(printf '%s %s\nRepository: %s\nBranch: %s\nWorkflow: %s\nBy: %s\n%s' \
             "$ICON" "$TEXT" "$REPOSITORY" "$BRANCH" "$WORKFLOW" "$ACTOR" "$RUN_URL")
+          if [ -n "$DETAILS" ]; then
+            # Telegram limit is 4096 characters per message
+            MESSAGE=$(printf '%s\n\n%s' "$MESSAGE" "${DETAILS:0:2000}")
+          fi
           THREAD_ARG=()
           if [ -n "$TELEGRAM_THREAD_ID" ]; then
             THREAD_ARG=(--data-urlencode "message_thread_id=${TELEGRAM_THREAD_ID}")

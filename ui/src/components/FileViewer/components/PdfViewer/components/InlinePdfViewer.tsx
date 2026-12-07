@@ -20,7 +20,7 @@ function InlinePdfViewer({ mode, spinning, hideToolbar, isFirefox, ...restProps 
     const toolbarFirefoxStyle = getInlineFirefoxHideToolbarStyle(isFirefox && hideToolbar && typeof height === 'number', height as number)
 
     return (
-        <Spin className={styles.root} spinning={spinning}>
+        <Spin className={styles.root} wrapperClassName={styles.wrapper} spinning={spinning}>
             <div
                 style={{
                     position: 'relative',
@@ -36,7 +36,7 @@ function InlinePdfViewer({ mode, spinning, hideToolbar, isFirefox, ...restProps 
                         title="pdf viewer"
                         {...restProps}
                         data={`${src}#toolbar=${hideToolbar ? 0 : 1}`}
-                        style={{ border: 0 }}
+                        style={{ border: 0, display: 'block' }}
                         height={'100%'}
                     >
                         <Empty type="broken" mode={mode} size="big" text={'Oops, something went wrong'} />

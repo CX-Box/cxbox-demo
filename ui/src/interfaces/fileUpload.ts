@@ -1,4 +1,4 @@
-import { UPLOAD_FILE_STATUS } from '@components/Operations/components/FileUpload/FileUpload.constants'
+import { UPLOAD_FILE_STATUS } from '@constants/fileUpload'
 import { UploadFileStatus } from 'antd/es/upload/interface'
 
 export interface AddedFileInfo {

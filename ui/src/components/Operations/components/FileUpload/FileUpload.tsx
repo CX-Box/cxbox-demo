@@ -6,15 +6,11 @@ import { useTranslation } from 'react-i18next'
 import { UploadProps } from 'antd/es/upload/interface'
 import { OperationInfo } from '@interfaces/widget'
 import cn from 'classnames'
-import { useBulkUploadFiles, useFileUploadHint } from '@components/Operations/components/FileUpload/FileUpload.hooks'
-import { UploadListContainer } from '@components/Operations/components/FileUpload/UploadListContainer'
-import {
-    checkFileFormat,
-    getFilesFromDataTransfer,
-    isFileUploadComplete
-} from '@components/Operations/components/FileUpload/FileUpload.utils'
+import { useBulkUploadFiles, useFileUploadHint } from '@hooks/fileUpload'
+import { UploadListContainer } from '@components/UploadList/UploadListContainer'
+import { checkFileFormat, getFilesFromDataTransfer, isFileUploadComplete } from '@utils/fileUpload'
 import { RowMetaField } from '@interfaces/rowMeta'
-import { UPLOAD_TYPE } from '@components/Operations/components/FileUpload/FileUpload.constants'
+import { UPLOAD_TYPE } from '@constants/fileUpload'
 import Upload from '@components/Upload'
 import { utils, WidgetMeta } from '@cxbox-ui/core'
 import { useRowMetaWithCache } from '@hooks/useRowMetaWithCache'

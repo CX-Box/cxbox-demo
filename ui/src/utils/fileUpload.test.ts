@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
-import { processFileUploadErrorMessage } from './FileUpload.utils'
+import { processFileUploadErrorMessage } from './fileUpload'
 import { OperationError } from '@interfaces/operation'
 
 const uploadError = (status: number, data?: Partial<OperationError> | string) =>

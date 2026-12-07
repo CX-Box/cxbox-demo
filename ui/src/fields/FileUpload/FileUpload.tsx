@@ -2,22 +2,34 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UploadFile } from 'antd/es/upload/interface'
 import axios, { AxiosError } from 'axios'
-import { UploadListContainer } from '@components/Operations/components/FileUpload/UploadListContainer'
-import FileViewerContainer from '@components/FileViewerContainer/FileViewerContainer'
+import { UploadListContainer } from '@components/UploadList/UploadListContainer'
+import InlineFilePreview from '@fields/FileUpload/components/InlineFilePreview/InlineFilePreview'
 import SingleFileUpload from './components/SingleFileUpload'
 import ReadOnlySingleFileUpload from './components/ReadOnlySingleFileUpload'
 import { useAppDispatch, useAppSelector } from '@store'
 import { buildBcUrl } from '@utils/buildBcUrl'
-import { useUploadFilesInfoWithAutoRemove } from '@components/Operations/components/FileUpload/FileUpload.hooks'
-import { checkFileFormat } from '@components/Operations/components/FileUpload/FileUpload.utils'
+import { useUploadFilesInfoWithAutoRemove } from '@hooks/fileUpload'
+import { checkFileFormat } from '@utils/fileUpload'
 import { applyParams, getFileUploadEndpoint } from '@utils/api'
 import { useSingleUploadRequest } from '@hooks/useSingleUploadRequest'
 import { actions } from '@actions'
 import { BaseFieldProps } from '@components/Field/Field'
 import { RowMetaField } from '@interfaces/rowMeta'
 import { CustomWidgetTypes, FileUploadFieldMeta } from '@interfaces/widget'
-import { DataValue } from '@cxbox-ui/core'
+import { DataValue, WidgetTypes } from '@cxbox-ui/core'
 import { useFileIconClick } from '@fields/FileUpload/hooks'
+import { INLINE_PREVIEW_MIN_ROWS, TEMP_DEFAULT_ROW_SIZE } from '@constants/fileViewer'
+import cn from 'classnames'
+import styles from './FileUpload.less'
+
+// the widgets where the field can show the inline preview; in the others (e.g. the table cells) it is shown without it
+const INLINE_PREVIEW_WIDGET_TYPES: string[] = [
+    CustomWidgetTypes.FilePreview,
+    WidgetTypes.Form,
+    WidgetTypes.Info,
+    CustomWidgetTypes.AdditionalInfo,
+    CustomWidgetTypes.AdditionalList
+]
 
 interface Props extends Omit<BaseFieldProps, 'meta'> {
     value: string
@@ -39,6 +51,7 @@ const FileUpload: React.FunctionComponent<Props> = ({
     const { key: fieldName, fileIdKey, fileSource, snapshotKey, snapshotFileIdKey, preview } = fieldMeta
 
     const [isFileDeleted, setIsFileDeleted] = useState(false)
+    const [inlineFullscreen, setInlineFullscreen] = useState(false)
 
     const widgetMeta = useAppSelector(state => state.view.widgets?.find(i => i.name === widgetName))
     const bcName = widgetMeta?.bcName as string
@@ -206,32 +219,72 @@ const FileUpload: React.FunctionComponent<Props> = ({
         }
     }
 
-    useEffect(() => {
-        if (isInlineMode && widgetMeta?.type !== CustomWidgetTypes.FilePreview) {
-            console.info(`The 'inline' preview mode is currently available for the FilePreview widget`)
-        }
-    }, [isInlineMode, widgetMeta?.type])
+    const isInlineSupported = !!widgetMeta?.type && INLINE_PREVIEW_WIDGET_TYPES.includes(widgetMeta.type)
 
-    if (widgetMeta?.type === CustomWidgetTypes.FilePreview && displayFileViewer && isInlineMode) {
-        return <FileViewerContainer isInline={true} widgetName={widgetName as string} fieldKey={fieldMeta?.key} />
+    useEffect(() => {
+        if (isInlineMode && !isInlineSupported) {
+            console.info(
+                `The 'inline' preview mode is available only for the widgets: ${INLINE_PREVIEW_WIDGET_TYPES.join(', ')}. The widget '${
+                    widgetMeta?.type
+                }' shows the field without the preview`
+            )
+        }
+    }, [isInlineMode, isInlineSupported, widgetMeta?.type])
+
+    const showInlinePreview = isInlineSupported && !!displayFileViewer && isInlineMode
+
+    const renderInline = (pagination?: boolean) => (
+        <InlineFilePreview
+            widgetName={widgetName}
+            fieldKey={fieldMeta?.key}
+            error={!!metaError}
+            hideImageControl={preview?.hideImageControl}
+            fullscreen={inlineFullscreen}
+            onChangeFullscreen={setInlineFullscreen}
+            pagination={pagination}
+        />
+    )
+
+    // in the FilePreview widget the preview takes the whole widget, the field itself is not shown
+    if (showInlinePreview && widgetMeta?.type === CustomWidgetTypes.FilePreview) {
+        return renderInline(true)
     }
+
+    const inlineFieldHeight = showInlinePreview ? `${(fieldMeta.minRows ?? INLINE_PREVIEW_MIN_ROWS) * TEMP_DEFAULT_ROW_SIZE}px` : undefined
+    const fieldRootClassName = cn(styles.fieldRoot, {
+        [styles.inlineField]: showInlinePreview,
+        [styles.inlineFieldInForm]: showInlinePreview && widgetMeta?.type === WidgetTypes.Form
+    })
+
+    // in inline mode the eye icon switches the preview to fullscreen, otherwise it opens the popup
+    const onFileIconClick = displayFileViewer ? (showInlinePreview ? () => setInlineFullscreen(true) : handleFileIconClick) : undefined
+
+    const inlinePreview = showInlinePreview ? renderInline() : null
 
     if (readOnly) {
         const diffProps = getReadOnlyDiffProps()
+        // nothing to show above the inline preview: the preview takes the whole height of the field
+        const hideReadOnlyValue = showInlinePreview && !downloadUrl && !diffProps?.diffDownloadUrl
 
         return (
-            <ReadOnlySingleFileUpload
-                fileName={fileName}
-                downloadUrl={downloadUrl}
-                onDownload={handleDownload}
-                {...diffProps}
-                onFileIconClick={displayFileViewer ? handleFileIconClick : undefined}
-            />
+            <div className={fieldRootClassName} style={{ height: inlineFieldHeight }}>
+                {!hideReadOnlyValue && (
+                    <ReadOnlySingleFileUpload
+                        fileName={fileName}
+                        downloadUrl={downloadUrl}
+                        onDownload={handleDownload}
+                        {...diffProps}
+                        onFileIconClick={onFileIconClick}
+                    />
+                )}
+
+                {inlinePreview}
+            </div>
         )
     }
 
     return (
-        <>
+        <div className={fieldRootClassName} style={{ height: inlineFieldHeight }}>
             <SingleFileUpload
                 downloadUrl={downloadUrl}
                 fileName={fileName}
@@ -247,9 +300,12 @@ const FileUpload: React.FunctionComponent<Props> = ({
                 onStart={onStartUpload}
                 onError={onUploadFailed}
                 onSuccess={onUploadSuccess}
-                onFileIconClick={displayFileViewer ? handleFileIconClick : undefined}
+                onFileIconClick={onFileIconClick}
                 onDownload={handleDownload}
             />
+
+            {inlinePreview}
+
             <UploadListContainer
                 ref={callbackRef}
                 addedFileList={getAddedFileList()}
@@ -260,7 +316,7 @@ const FileUpload: React.FunctionComponent<Props> = ({
                 data-test-field-key={fieldMeta.key}
                 data-test-widget-name={widgetName}
             />
-        </>
+        </div>
     )
 }
 

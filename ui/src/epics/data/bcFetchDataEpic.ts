@@ -36,7 +36,8 @@ import {
 import { CustomWidgetTypes } from '@interfaces/widget'
 import { getAssocTreeSelectedNodeIds } from '@utils/getAssocTreeSelectedNodeIds'
 import { selectBcFilters, selectBcUrlRowMeta, selectHasBcTree } from '@selectors/selectors'
-import { getAllDataFromTree } from '@utils/tree'
+import { getAllDataFromTree, getTreeFieldKeys } from '@utils/tree'
+import { createTreeInitAction } from '../utils/createTreeInitAction'
 
 const {
     checkShowCondition,
@@ -73,9 +74,12 @@ interface BcFetchContextOptions {
 
 export const buildBcFetchContext = (state: RootState, bcName: string, options: BcFetchContextOptions = {}) => {
     const { widgets } = state.view
+    // The widget of the request may show another bc: refreshBC passes the widget of the action, a bc without widgets
+    // on the view is loaded with the widget of its descendant. The settings come from a widget of this bc when the view has one.
     const widget =
-        (options.widgetName ? widgets?.find(item => item.name === options.widgetName) : undefined) ??
-        widgets?.find(item => item.bcName === bcName)
+        widgets?.find(item => item.name === options.widgetName && item.bcName === bcName) ??
+        widgets?.find(item => item.bcName === bcName) ??
+        widgets?.find(item => item.name === options.widgetName)
     const bc = state.screen.bo.bc[bcName]
 
     if (!widget || !bc) {
@@ -316,8 +320,12 @@ export const bcFetchDataEpic: RootEpic = (action$, state$, { api, utils }) =>
                 }
 
                 const isPopupOpen = showViewPopup.match(action)
-                const resetTree = bcForceUpdate.match(action) || bcChangePage.match(action) || isPopupOpen
-                const withBcDataSideEffects = bcFetchDataRequest.match(action) || resetTree
+                // A root load replaces the whole tree: after a parent record change the old rows belong to another record.
+                // Like a load of a bc, it also sets the cursor, requests the row meta and loads the children.
+                const resetTree =
+                    bcFetchDataRequest.match(action) || bcForceUpdate.match(action) || bcChangePage.match(action) || isPopupOpen
+                // The tree may be loaded before its widget is shown (a show condition): the keys come from the widget.
+                const treeWidget = isTreeWidget(widget) ? widget : widgets?.find(item => item.bcName === bcName && isTreeWidget(item))
 
                 const isAssocTreePopupOpen = isPopupOpen && widget.type === CustomWidgetTypes.AssocTreePopup
 
@@ -380,8 +388,16 @@ export const bcFetchDataEpic: RootEpic = (action$, state$, { api, utils }) =>
                     hasFilters = hasAppliedFilters || Boolean(defaultFilterGroupName) || bcDefaultFilters.length > 0
                 }
 
+                // A tree hidden by a show condition after a tab change has no state yet: it gets the settings of its widget,
+                // as on a view change. An existing tree keeps its search mode and pagination type.
+                const hasTreeState = selectHasBcTree(state, bcName)
+                const treeInitAction =
+                    !hasTreeState && treeWidget
+                        ? createTreeInitAction(state, treeWidget, true)
+                        : treeActions.initTree({ bcName, reset: true, ...getTreeFieldKeys(treeWidget) })
+
                 return concat(
-                    resetTree ? of(treeActions.initTree({ bcName, reset: true })) : EMPTY,
+                    resetTree ? of(treeInitAction) : EMPTY,
                     setDefaultFilters,
                     of(
                         treeActions.fetchChildNodeData({
@@ -389,7 +405,7 @@ export const bcFetchDataEpic: RootEpic = (action$, state$, { api, utils }) =>
                             parentId: hasFilters ? undefined : null,
                             page: fetchParams._page,
                             limit: fetchParams._limit,
-                            bcDataRequestAction: withBcDataSideEffects ? action : undefined
+                            bcDataRequestAction: resetTree ? action : undefined
                         })
                     )
                 )

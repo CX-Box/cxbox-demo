@@ -6,7 +6,7 @@ import { isAuthErrorStatus } from '../../auth/authErrorStatus'
 import { CxBoxApiInstance } from '../../api'
 import { fileDownloadActions } from '../../slices/fileDownload'
 import { getFileNameFromDisposition } from '@utils/getFileNameFromDisposition'
-import { processFileUploadErrorMessage } from '@components/Operations/components/FileUpload/FileUpload.utils'
+import { processFileUploadErrorMessage } from '@utils/fileUpload'
 
 // A file downloaded by id or by the url of an action gets its name only with the headers of the answer
 const getFileNameFromHeaders = (request?: XMLHttpRequest) =>

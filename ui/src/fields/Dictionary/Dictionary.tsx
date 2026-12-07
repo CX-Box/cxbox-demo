@@ -102,24 +102,43 @@ const Dictionary: React.FC<DictionaryProps> = props => {
             )
         }
 
-        return values?.map(item => {
-            const icon = item.icon && getIconByParams(item.icon)
+        const renderOption = (itemValue: string, iconParams?: string, hidden?: boolean) => {
+            const icon = iconParams && getIconByParams(iconParams)
+            // an option for a current value that is absent from `values` is only needed to display the value with its icon:
+            // it is not offered in the dropdown and cannot be chosen
+            const hiddenProps = hidden ? { disabled: true, style: { display: 'none' } } : undefined
             return meta.mode === EDictionaryMode.icon ? (
-                <Select.Option key={item.value}>
-                    <Tooltip title={item.value} placement="top">
+                <Select.Option key={itemValue} {...hiddenProps}>
+                    <Tooltip title={itemValue} placement="top">
                         {icon}
                     </Tooltip>
                 </Select.Option>
             ) : (
-                <Select.Option key={item.value} title={item.value}>
-                    {icon} <span data-test-field-dictionary-item={true}>{item.value}</span>
+                <Select.Option key={itemValue} title={itemValue} {...hiddenProps}>
+                    {icon} <span data-test-field-dictionary-item={true}>{itemValue}</span>
                 </Select.Option>
             )
-        })
-    }, [values, multiple, value, metaIcon, valueIcon, meta.mode])
+        }
+
+        const currentValues = multiple
+            ? ((value as interfaces.MultivalueSingleValue[]) ?? []).map(item => item.value)
+            : value
+            ? [value as string]
+            : []
+        const absentValues = currentValues.filter(currentValue => !values?.some(item => item.value === currentValue))
+
+        return [
+            ...absentValues.map(absentValue =>
+                renderOption(absentValue, rowFieldMeta?.allValues?.find(item => item.value === absentValue)?.icon, true)
+            ),
+            ...(values ?? []).map(item => renderOption(item.value, item.icon))
+        ]
+    }, [values, multiple, value, metaIcon, valueIcon, meta.mode, rowFieldMeta?.allValues])
 
     if (readOnly) {
-        const iconParams = values?.find(item => item.value === value)?.icon
+        // the current value may be absent from `values` (e.g. excluded from the dictionary), but `allValues` still holds its icon
+        const iconParams =
+            values?.find(item => item.value === value)?.icon ?? rowFieldMeta?.allValues?.find(item => item.value === value)?.icon
         const icon = getIconByParams(iconParams)
         const isIconMode = meta.mode === EDictionaryMode.icon
 

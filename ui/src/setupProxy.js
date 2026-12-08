@@ -4,7 +4,8 @@ module.exports = function (app) {
     app.use(
         '/api/v1',
         createProxyMiddleware({
-            target: 'http://localhost:8080'
+            // TODO CXBOX-1482 TEMP: local port 18080, return 8080 before merge
+            target: 'http://localhost:18080'
         })
     )
 }

@@ -2,6 +2,7 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { User, UserManager } from 'oidc-client-ts'
 import { OIDC_CONFIG_URL, signInCallbackDetectionOfThisBrowser } from '@constants'
 import { getNormalizedAppRouteFromUrl } from '@utils/api'
+import { envBoolean } from '@utils/env'
 import { Auth } from './index'
 
 const SIGN_IN_RESTARTS = 'cxbox.sign-in-restarts'
@@ -14,7 +15,7 @@ const MAX_SIGN_IN_RESTARTS = 2
  * platform version does not conflict with the authorization of the project.
  *
  * The platform has two implementations: {@link oidcSession} for an OIDC provider (Keycloak and others) and
- * {@link noSsoSession} for the login form of the build with `REACT_APP_NO_SSO`.
+ * {@link noSsoSession} for the login form of the build with `REACT_APP_NO_SSO=true`.
  */
 export interface PlatformSession {
     /**
@@ -58,7 +59,7 @@ export type SignInResult = 'signedIn' | 'nothingToDo' | 'failed'
  */
 export type RedirectResult = 'redirecting' | 'failed' | 'useLoginForm'
 
-export const platformSession: PlatformSession = process.env['REACT_APP_NO_SSO'] ? noSsoSession() : oidcSession()
+export const platformSession: PlatformSession = envBoolean('REACT_APP_NO_SSO') ? noSsoSession() : oidcSession()
 
 /**
  * The build without SSO: the session cookie of the backend authorizes the requests, so there is nothing to add

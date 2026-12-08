@@ -12,6 +12,7 @@ export interface NumberInputProps extends BaseFieldProps {
     value: number
     nullable?: boolean
     digits?: number
+    separator?: boolean
     type: NumberTypes
     maxInput?: number
     forceFocus?: boolean
@@ -25,16 +26,16 @@ export interface NumberInputProps extends BaseFieldProps {
  * @category Components
  */
 const NumberInput: React.FunctionComponent<NumberInputProps> = props => {
-    const { type, value, digits, nullable, maxInput, onChange, onChangeInputValue } = props
+    const { type, value, digits, nullable, separator, maxInput, onChange, onChangeInputValue } = props
     const inputRef = React.useRef<Input>(null)
 
     const currency = type === NumberTypes.money && props.currency
 
     const getDisplayedValueText = React.useCallback(
         (newValue?: number): string => {
-            return NumberInputFormat[type](newValue !== undefined ? newValue : value, digits, nullable)
+            return NumberInputFormat[type](newValue !== undefined ? newValue : value, digits, nullable, separator)
         },
-        [type, value, digits, nullable]
+        [type, value, digits, nullable, separator]
     )
 
     const [mode, setMode] = React.useState<'edit' | 'view'>('view')
@@ -129,8 +130,10 @@ const NumberInput: React.FunctionComponent<NumberInputProps> = props => {
         [props.maxInput, valueText]
     )
 
+    const { separator: _separator, ...inputProps } = props
+
     const extendedProps: InputProps & RefAttributes<Input> = {
-        ...props,
+        ...inputProps,
         style: {
             backgroundColor: !props.disabled ? props.backgroundColor : undefined
         },
@@ -156,7 +159,7 @@ const NumberInput: React.FunctionComponent<NumberInputProps> = props => {
                 cursor={props.cursor}
                 onDrillDown={props.onDrillDown}
             >
-                {`${NumberInputFormat[type](props.value, props.digits, props.nullable)}${currency ? ` ${currency}` : ''}`}
+                {`${NumberInputFormat[type](props.value, props.digits, props.nullable, props.separator)}${currency ? ` ${currency}` : ''}`}
             </ReadOnlyField>
         )
     }

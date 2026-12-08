@@ -54,6 +54,7 @@ function FilterField({ filterByRangeEnabled, ...props }: FilterFieldProps) {
                         type={widgetFieldMeta.type as unknown as NumberTypes}
                         onChange={onChange}
                         digits={fieldMeta.digits}
+                        separator={fieldMeta.separator}
                         currency={fieldMeta.currency}
                         nullable={true}
                     />
@@ -67,6 +68,7 @@ function FilterField({ filterByRangeEnabled, ...props }: FilterFieldProps) {
                     type={widgetFieldMeta.type as unknown as NumberTypes}
                     onChange={onChange}
                     digits={fieldMeta.digits}
+                    separator={fieldMeta.separator}
                     nullable={fieldMeta.nullable}
                     currency={fieldMeta.currency}
                     forceFocus={true}

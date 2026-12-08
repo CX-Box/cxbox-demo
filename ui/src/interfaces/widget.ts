@@ -317,6 +317,11 @@ export type AppRichTextWidgetField = AppTextWidgetField
 
 export type AppNumberFieldMeta = NumberFieldMeta & {
     currency?: string
+    /**
+     * Spaces between groups of three digits (1 234 567). `false` shows the number without them (1234567).
+     * Default: `true`.
+     */
+    separator?: boolean
 }
 
 export const enum EDictionaryMode {

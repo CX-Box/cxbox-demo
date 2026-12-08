@@ -39,11 +39,14 @@ export function normalizeFieldValue(value: DataValue | undefined, fieldMeta?: Wi
             : null
     }
 
-    const { type, digits, nullable, currency } = (fieldMeta as AppNumberFieldMeta) || {}
+    const { type, digits, nullable, currency, separator } = (fieldMeta as AppNumberFieldMeta) || {}
 
     const isNumberField = [FieldType.number, FieldType.money, FieldType.percent].includes(type)
     if (isNumberField) {
-        return NumberInputFormat[type](value as number, digits, nullable) + (type === FieldType.money && currency ? ` ${currency}` : '')
+        return (
+            NumberInputFormat[type](value as number, digits, nullable, separator) +
+            (type === FieldType.money && currency ? ` ${currency}` : '')
+        )
     }
 
     const timeFieldMeta = fieldMeta as ITimePickerFieldMeta

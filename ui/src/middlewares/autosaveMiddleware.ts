@@ -3,7 +3,7 @@ import { WidgetOperations } from '@cxbox-ui/schema'
 import { actions } from '@actions'
 import { coreOperations, OperationTypeCrud } from '@cxbox-ui/core'
 import { RootState } from '@store'
-import { autosaveRoutine, checkUnsavedChangesOfBc } from '@utils/autosave'
+import { autosaveRoutine, bcHasPendingAutosaveChanges, checkUnsavedChangesOfBc } from '@utils/autosave'
 
 export const saveFormMiddleware: Middleware =
     ({ getState, dispatch }: MiddlewareAPI<Dispatch, RootState>) =>
@@ -63,6 +63,30 @@ export const saveFormMiddleware: Middleware =
                     onSuccessAction: action
                 })
             )
+        }
+
+        /**
+         * Switching rows inside a popup saves only the popup BC.
+         * Pending changes of other BCs (e.g. multivalue of the callee form changed by the checkboxes of a passive assoc popup)
+         * stay unsaved until the user saves them.
+         */
+        const popupBcName = state.view.popupData?.bcName
+        const rowWidget = isSelectTableRowInitOnAnotherRowOrWidget
+            ? state.view.widgets?.find(widget => widget.name === action.payload.widgetName)
+            : undefined
+        if (popupBcName && rowWidget?.bcName === popupBcName) {
+            const popupCursor = state.screen.bo.bc[popupBcName]?.cursor as string
+
+            return bcHasPendingAutosaveChanges(state, popupBcName, popupCursor)
+                ? next(
+                      actions.sendOperation({
+                          bcName: popupBcName,
+                          operationType: OperationTypeCrud.save,
+                          widgetName: rowWidget.name,
+                          onSuccessAction: action
+                      })
+                  )
+                : next(action)
         }
 
         /**

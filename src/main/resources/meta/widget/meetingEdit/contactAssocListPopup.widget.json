@@ -11,8 +11,10 @@
     }
   ],
   "options": {
-    "edit": {
-      "style": "none"
+    "actionGroups": {
+      "include": [
+        "save"
+      ]
     },
     "primary": {
       "enabled": true

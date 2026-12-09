@@ -8,7 +8,7 @@ import { Client, IFrame } from '@stomp/stompjs'
 import { SocketNotification } from '@interfaces/notification'
 import { createUserSubscribeUrl } from '../utils'
 import { store, useAppSelector } from '@store'
-import { EFeatureSettingKey } from '@interfaces/session'
+import { EFeatureSettingKey, FeatureSetting } from '@interfaces/session'
 import { EDrillDownTooltipValue } from '@components/ui/DrillDown/constants'
 import { showAuthErrorPopup } from '@actions'
 import { platformSession } from '../../../auth/platformSession'
@@ -16,13 +16,17 @@ import { isAuthErrorSnoozed } from '../../../reducers/session'
 
 const { ApplicationErrorType } = interfaces
 
+const isWebSocketNotificationEnabled = (featureSettings?: FeatureSetting[]) =>
+    featureSettings?.find(setting => setting.key === EFeatureSettingKey.webSocketNotificationEnabled)?.value !== 'false'
+
 const notificationClient = new Client({
     brokerURL: brokerURL,
     reconnectDelay: reconnectDelay,
     heartbeatIncoming: heartbeatIncoming,
     heartbeatOutgoing: heartbeatOutgoing,
     beforeConnect: async () => {
-        if (!store.getState().session.active) {
+        const { active, featureSettings } = store.getState().session
+        if (!active || !isWebSocketNotificationEnabled(featureSettings)) {
             await notificationClient.deactivate()
             return
         }
@@ -69,8 +73,7 @@ export function useNotificationClient(subscribeCallback?: (messageBody: SocketNo
     const featureSettings = useAppSelector(state => state.session.featureSettings)
     const drillDownTooltipEnabled =
         featureSettings?.find(setting => setting.key === EFeatureSettingKey.drillDownTooltip)?.value === EDrillDownTooltipValue.newAndCopy
-    const disableWebSocketNotification =
-        featureSettings?.find(setting => setting.key === EFeatureSettingKey.webSocketNotificationEnabled)?.value === 'false'
+    const disableWebSocketNotification = !isWebSocketNotificationEnabled(featureSettings)
 
     const handleStompConnectRef = useRef<(frame: IFrame, subscribeUrl: string) => void>((frame, subscribeUrl) => {
         const checkAndShowErrorMessage = (errorType: number, text: any) => {

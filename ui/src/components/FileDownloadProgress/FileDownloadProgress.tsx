@@ -1,9 +1,9 @@
 import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppDispatch, useAppSelector } from '@store'
-import { UploadListContainer } from '@components/Operations/components/FileUpload/UploadListContainer'
-import { useAutoRemoveSuccessFiles } from '@components/Operations/components/FileUpload/FileUpload.hooks'
-import { UPLOAD_FILE_STATUS } from '@components/Operations/components/FileUpload/FileUpload.constants'
+import { UploadListContainer } from '@components/UploadList/UploadListContainer'
+import { useAutoRemoveSuccessFiles } from '@hooks/fileUpload'
+import { UPLOAD_FILE_STATUS } from '@constants/fileUpload'
 import { fileDownloadActions } from '../../slices/fileDownload'
 
 /**

@@ -2,6 +2,11 @@
   max-height: none !important;
 }
 
-:global(.ant-spin-nested-loading):has(.root) {
+// className of Spin is set only on the spinner, which is rendered only while loading: the wrapper keeps the height after it
+.wrapper {
   height: 100%;
+
+  > :global(.ant-spin-container) {
+    height: 100%;
+  }
 }

@@ -2,11 +2,11 @@ import React, { forwardRef, ReactElement, useEffect, useReducer, useRef, useStat
 import { notification, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
-import { UploadList, UploadListProps } from '@components/Operations/components/FileUpload/UploadList'
-import { AddedFileInfo } from '@components/Operations/components/FileUpload/FileUpload.interfaces'
-import { isFileUploadSuccess } from '@components/Operations/components/FileUpload/FileUpload.utils'
+import { UploadList, UploadListProps } from '@components/UploadList/UploadList'
+import { AddedFileInfo } from '@interfaces/fileUpload'
+import { isFileUploadSuccess } from '@utils/fileUpload'
 import { openNotification } from '@components/NotificationsContainer/utils'
-import styles from './FileUpload.less'
+import styles from './UploadListContainer.less'
 
 interface UploadListContainerProps {
     addedFileList: AddedFileInfo[]

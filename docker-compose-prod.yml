@@ -40,7 +40,7 @@ services:
       DATABASE_PASSWORD: 'postgres'
       MINIO_ACCESS_KEY: '4eb6a7db8b58994ea61b'
       MINIO_SECRET_KEY: 'prCv8t9LGRH18FB5pLr5jqDZ/dixZkb9cFajueGW'
-      MINIO_URL: 'http://cxbox_minio:9000'
+      MINIO_URL: 'http://cxbox-minio:9000'
       MINIO_DEFAULT_BUCKETS: 'edcs3gnsadevb'
       ACTIVEMQ_ADMIN_LOGIN: admin
       ACTIVEMQ_ADMIN_PASSWORD: admin
@@ -78,7 +78,7 @@ services:
       DATABASE_PASSWORD: 'postgres'
       MINIO_ACCESS_KEY: '4eb6a7db8b58994ea61b'
       MINIO_SECRET_KEY: 'prCv8t9LGRH18FB5pLr5jqDZ/dixZkb9cFajueGW'
-      MINIO_URL: 'http://cxbox_minio:9000'
+      MINIO_URL: 'http://cxbox-minio:9000'
       MINIO_DEFAULT_BUCKETS: 'edcs3gnsadevb'
       ACTIVEMQ_ADMIN_LOGIN: admin
       ACTIVEMQ_ADMIN_PASSWORD: admin
@@ -129,7 +129,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
 
-  cxbox_minio:
+  cxbox-minio:
     image: bitnamilegacy/minio:2025.7.23-debian-12-r5
     expose:
       - 9000

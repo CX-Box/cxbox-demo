@@ -35,7 +35,7 @@ services:
       - "9080:9080"
       - "9443:9443"
   cxbox_minio:
-    image: bitnamilegacy/minio:2022.2.12
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
     expose:
       - 9000
       - 9001

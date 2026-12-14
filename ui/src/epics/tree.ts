@@ -12,6 +12,7 @@ import { FIELDS } from '@constants'
 import { isDefined } from '@utils/isDefined'
 import { buildBcFetchContext, getBcFetchSideEffects } from './data/bcFetchDataEpic'
 import { getTreeDeleteCursor } from './view'
+import { cancelByTreeReload } from './utils/cancelByTreeReload'
 import { DEFAULT_PAGE, MAIN_DEFAULT_PAGINATION_TYPE, PaginationMode } from '@constants/pagination'
 import { isDataItemMatchedByFilters } from '@utils/filterMatch'
 import {
@@ -33,12 +34,12 @@ import {
     TREE_SHOW_MORE_AUTO_FETCH_ENABLED,
     TREE_SHOW_MORE_AUTO_FETCH_MAX_REQUESTS,
     DEFAULT_PATH_RESTORE_NEST_LEVEL,
-    normalizeTreeSearchModes,
     TREE_ROOT_ID
 } from '@constants/tree'
 import { getWidgetPaginationType } from '@features/pagination/utils/common'
 import { getTreePaginationControlsState } from '@components/widgets/Table/tree/utils/getTreePaginationControlsState'
 import { cancelRequestActionTypes, cancelRequestEpic } from '@utils/cancelRequestEpic'
+import { createTreeInitAction } from './utils/createTreeInitAction'
 
 interface PageResponse {
     data: DataItem[]
@@ -119,17 +120,6 @@ const getIdsFilterParams = (ids: string[]) =>
 
 const getTreeUserFilters = (state: RootState, bcName: string, parentIdFieldKey: string) =>
     (selectBcFilters(state, bcName) ?? []).filter(filter => filter.fieldName !== parentIdFieldKey)
-
-export const createTreeInitAction = (state: RootState, treeWidget: AppWidgetMeta, reset = false) => {
-    const treeFieldKeys = getTreeFieldKeys(treeWidget)
-    return treeActions.initTree({
-        bcName: treeWidget.bcName,
-        reset,
-        searchMode: normalizeTreeSearchModes(treeWidget.options?.tree?.searchModes)[0],
-        paginationType: getPaginationType(state, treeWidget),
-        ...treeFieldKeys
-    })
-}
 
 export const logTreeIncompatibleConflicts = (widgets: AppWidgetMeta[] | undefined, state: RootState) => {
     if (!widgets || widgets.length === 0) {
@@ -684,7 +674,7 @@ export const refreshNodeEpic: RootEpic = (action$, state$, { api, utils: interna
                     })
                 )
 
-            return race(cancelFlow, normalFlow)
+            return race(cancelFlow, cancelByTreeReload(action$, bcName, canceler.cancel), normalFlow)
         })
     )
 
@@ -880,7 +870,7 @@ export const fetchTreeNodesEpic: RootEpic = (action$, state$, { api, utils: inte
                 })
             )
 
-            return race(cancelFlow, cancelByParentBc, normalFlow)
+            return race(cancelFlow, cancelByParentBc, cancelByTreeReload(action$, bcName, canceler.cancel), normalFlow)
         })
     )
 
@@ -911,7 +901,7 @@ export const applyTreeFilterEpic: RootEpic = (action$, state$, { api }) =>
                 return of(treeActions.applyFilterFail({ bcName, more: action.payload.more }))
             }
 
-            return fetchPagesUntilDataChanges({
+            const filterFlow = fetchPagesUntilDataChanges({
                 fetchPage: page =>
                     api.fetchBcData(state.screen.screenName, fetchContext.bcUrl, { ...fetchContext.fetchParams, _page: page }),
                 initialPage: fetchContext.page,
@@ -957,6 +947,8 @@ export const applyTreeFilterEpic: RootEpic = (action$, state$, { api }) =>
                     )
                 })
             )
+
+            return race(cancelByTreeReload(action$, bcName), filterFlow)
         })
     )
 
@@ -984,7 +976,7 @@ const restoreNodePathsEpic: RootEpic = (action$, state$, { api }) =>
                 return EMPTY
             }
 
-            return restoreTreePaths({
+            const restoreFlow = restoreTreePaths({
                 api,
                 state,
                 bcName,
@@ -1005,6 +997,8 @@ const restoreNodePathsEpic: RootEpic = (action$, state$, { api }) =>
                     return utils.createApiErrorObservable(error)
                 })
             )
+
+            return race(cancelByTreeReload(action$, bcName), restoreFlow)
         })
     )
 

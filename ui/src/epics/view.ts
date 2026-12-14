@@ -1,5 +1,5 @@
 import { RootEpic, RootState } from '@store'
-import { catchError, concat, EMPTY, filter, mergeMap, of, switchMap } from 'rxjs'
+import { catchError, concat, EMPTY, filter, mergeMap, of, race, switchMap } from 'rxjs'
 import { isAnyOf, nanoid } from '@reduxjs/toolkit'
 import {
     OperationError,
@@ -24,6 +24,7 @@ import { DataItem } from '@cxbox-ui/schema'
 import { postInvokeHasRefreshBc } from '@utils/postInvokeHasRefreshBc'
 import { getInternalWidgets } from '@utils/getInternalWidgets'
 import { closePopupRules } from './utils/closePopup'
+import { cancelByTreeReload } from './utils/cancelByTreeReload'
 import { isDefined } from '@utils/isDefined'
 import { SECONDARY_DEFAULT_PAGINATION_TYPE_WITH_COUNT } from '@constants/pagination'
 import { findWidgetHasCount } from '@features/pagination/utils/common'
@@ -210,9 +211,13 @@ const bcFetchCountEpic: RootEpic = (action$, state$, { api }) =>
                 const userFilters = selectBcFilters(state, bcName)?.filter(filter => filter.fieldName !== parentIdFieldKey) ?? []
                 const bcUrl = buildBcUrl(bcName)
 
-                return api.fetchBcCount(screenName, bcUrl, utils.getFilters(userFilters)).pipe(
-                    mergeMap(({ data: count }) => of(treeActions.setFilterCount({ bcName, count }))),
-                    catchError((error: AxiosError) => utils.createApiErrorObservable(error))
+                // The count of the tree before a reload (another parent record, a sorter) must not reach the new tree
+                return race(
+                    cancelByTreeReload(action$, bcName),
+                    api.fetchBcCount(screenName, bcUrl, utils.getFilters(userFilters)).pipe(
+                        mergeMap(({ data: count }) => of(treeActions.setFilterCount({ bcName, count }))),
+                        catchError((error: AxiosError) => utils.createApiErrorObservable(error))
+                    )
                 )
             }
 
@@ -223,10 +228,10 @@ const bcFetchCountEpic: RootEpic = (action$, state$, { api }) =>
                 }
 
                 const widgetWithCount = findWidgetHasCount(action.payload.bcName, widgets, state.screen.alternativePagination)
-                const treeWidgets = widgets.filter(widget => isTreeWidget(widget)) as AppWidgetMeta[] | undefined
+                // The key of the tree of this bc: the trees of a view may have different keys
                 const parentIdFieldKey =
-                    treeWidgets?.find(widget => isDefined(widget.options?.tree?.parentIdFieldKey))?.options?.tree?.parentIdFieldKey ??
-                    DEFAULT_TREE_PARENT_FIELD_KEY
+                    (widgets.find(widget => widget.bcName === bcName && isTreeWidget(widget)) as AppWidgetMeta | undefined)?.options?.tree
+                        ?.parentIdFieldKey ?? DEFAULT_TREE_PARENT_FIELD_KEY
                 if (widgetWithCount) {
                     const parentFilter = {
                         fieldName: parentIdFieldKey,
@@ -236,14 +241,17 @@ const bcFetchCountEpic: RootEpic = (action$, state$, { api }) =>
 
                     const filters = utils.getFilters([parentFilter])
                     const bcUrl = buildBcUrl(bcName)
-                    return api.fetchBcCount(screenName, bcUrl, filters).pipe(
-                        mergeMap(({ data: count }) => {
-                            return concat(
-                                parentId === null ? of(setBcCount({ bcName, count })) : EMPTY,
-                                of(treeActions.setTreeChildCount({ parentId, bcName, count }))
-                            )
-                        }),
-                        catchError((error: AxiosError) => utils.createApiErrorObservable(error))
+                    return race(
+                        cancelByTreeReload(action$, bcName),
+                        api.fetchBcCount(screenName, bcUrl, filters).pipe(
+                            mergeMap(({ data: count }) => {
+                                return concat(
+                                    parentId === null ? of(setBcCount({ bcName, count })) : EMPTY,
+                                    of(treeActions.setTreeChildCount({ parentId, bcName, count }))
+                                )
+                            }),
+                            catchError((error: AxiosError) => utils.createApiErrorObservable(error))
+                        )
                     )
                 }
 

@@ -60,5 +60,13 @@ export function calculateFieldsOrder(
 
     const fieldsDictionary = createMap(newVisibleFields, 'key')
 
-    return orderFields?.length ? orderFields.map(fieldKey => fieldsDictionary[fieldKey]).filter(field => !!field) : newVisibleFields
+    if (!orderFields?.length) {
+        return newVisibleFields
+    }
+
+    const orderedKeys = new Set(orderFields)
+    return [
+        ...orderFields.map(fieldKey => fieldsDictionary[fieldKey]).filter(field => !!field),
+        ...newVisibleFields.filter(field => !orderedKeys.has(field.key))
+    ]
 }

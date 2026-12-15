@@ -88,7 +88,13 @@ function PickListPopup({ meta }: PickListPopupProps) {
         >
             <div className={styles.container}>
                 <Spin spinning={(pending?.length as number) > 0}>
-                    <Table meta={meta} disableCellEdit={false} disableMassMode={true} onRow={onRow} />
+                    <Table
+                        meta={meta}
+                        disableCellEdit={false}
+                        showInlineEditIcon={meta.options?.edit?.style === 'inline'}
+                        disableMassMode={true}
+                        onRow={onRow}
+                    />
                 </Spin>
             </div>
         </Popup>

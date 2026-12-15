@@ -28,6 +28,7 @@ import ResultColumnCell from '@components/widgets/Table/massOperations/ResultCol
 import StickyTable from '@components/widgets/Table/StickyTable'
 import { ROW_KEY } from '@components/widgets/Table/constants'
 import TableSettings from '@components/widgets/Table/components/TableSettings'
+import InlineEditIcon from '@components/widgets/Table/components/InlineEditIcon'
 import { buildTableColumns } from '@components/widgets/Table/utils/buildTableColumns'
 import { useTableRows } from '@components/widgets/Table/hooks/useTableRows'
 
@@ -40,6 +41,8 @@ interface TableProps<T extends CustomDataItem> extends AntdTableProps<T> {
     disablePagination?: boolean
     hideRowActions?: boolean
     disableCellEdit?: boolean
+    // the pencil of a row starts its inline edit: for the widgets whose row click has its own meaning (PickListPopup)
+    showInlineEditIcon?: boolean
     disableMassMode?: boolean
     isGroupingHierarchy?: boolean
     settingsComponent?: ReactNode
@@ -52,6 +55,7 @@ function Table<T extends CustomDataItem>({
     disablePagination,
     hideRowActions: hideRowActionsExternal = false,
     disableCellEdit = false,
+    showInlineEditIcon = false,
     disableMassMode = false,
     onRow,
     settingsComponent: outerSettingsComponent,
@@ -190,6 +194,20 @@ function Table<T extends CustomDataItem>({
             })
         }
 
+        if (showInlineEditIcon && !disableCellEdit && !enabledMassMode && !expandIconColumn && !processedMeta.options?.readOnly) {
+            resultColumns.push({
+                column: {
+                    title: '',
+                    width: '66px',
+                    key: '_inlineEditIconField',
+                    render: (_, record: Partial<IdItemResponse>) => (
+                        <InlineEditIcon widgetName={widgetName} bcName={bcName} rowId={record.id as string} />
+                    )
+                },
+                position: 'right'
+            })
+        }
+
         if (enabledMassMode && step === 'View results') {
             resultColumns.push({
                 column: {
@@ -213,8 +231,11 @@ function Table<T extends CustomDataItem>({
         return [...resultColumns]
     }, [
         processedMeta.options?.primary?.enabled,
+        processedMeta.options?.readOnly,
         primaryColumn,
         expandIconColumn,
+        showInlineEditIcon,
+        disableCellEdit,
         enabledMassMode,
         step,
         t,

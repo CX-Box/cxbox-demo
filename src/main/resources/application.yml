@@ -1,6 +1,7 @@
 app:
   auth-basic:
     enabled: ${AUTH_BASIC_ENABLED:false}
+    password: ${AUTH_BASIC_PASSWORD:}
   oidc:
     client_id: cxbox-oidc-client
     scope: 'openid profile'

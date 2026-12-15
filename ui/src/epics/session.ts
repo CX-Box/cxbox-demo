@@ -8,6 +8,7 @@ import { LoginResponse } from '@interfaces/session'
 import { platformSession } from '../auth/platformSession'
 import { AUTH_ERROR_STATUS_CODES, AuthErrorStatusCode, isAuthErrorStatus } from '../auth/authErrorStatus'
 import { toRequestErrorInfo } from '@utils/requestErrorInfo'
+import { envBoolean } from '@utils/env'
 import { isAuthErrorSnoozed } from '../reducers/session'
 
 const responseStatusMessages: Record<number, string> = {
@@ -172,7 +173,7 @@ const httpError401Epic: RootEpic = (action$, state$) =>
     action$.pipe(
         filter(actions.httpError.match),
         filter((action): action is AuthHttpErrorAction => isAuthErrorStatus(action.payload.statusCode)),
-        filter(() => state$.value.session.active || !process.env['REACT_APP_NO_SSO']),
+        filter(() => state$.value.session.active || !envBoolean('REACT_APP_NO_SSO')),
         filter(() => !isAuthErrorSnoozed(state$.value.session)),
         map(({ payload: { error, statusCode } }) => showAuthErrorPopup({ ...toRequestErrorInfo(error), statusCode }))
     )

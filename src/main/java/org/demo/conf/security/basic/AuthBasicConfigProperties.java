@@ -15,4 +15,10 @@ public class AuthBasicConfigProperties {
 
 	private Boolean enabled = false;
 
+	/**
+	 * Demo has no password storage: with HTTP Basic every user signs in with this password.
+	 * Used only when {@link #enabled} is true.
+	 */
+	private String password = "vanilla";
+
 }

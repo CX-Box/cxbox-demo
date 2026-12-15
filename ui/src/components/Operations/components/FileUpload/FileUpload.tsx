@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { UploadProps } from 'antd/es/upload/interface'
 import { OperationInfo } from '@interfaces/widget'
 import cn from 'classnames'
-import { useBulkUploadFiles, useFileUploadHint } from '@components/Operations/components/FileUpload/FileUpload.hooks'
+import { useBulkUploadFiles, useFileUploadHint, useFileUploadMaxSizeHint } from '@components/Operations/components/FileUpload/FileUpload.hooks'
 import { UploadListContainer } from '@components/Operations/components/FileUpload/UploadListContainer'
 import {
     checkFileFormat,
@@ -34,6 +34,7 @@ export const FileUpload = ({ mode, widget, operationInfo, children, uploadType =
     const rowMeta = useRowMetaWithCache(bcName, true)
     const rowMetaField = rowMeta?.fields.find(field => field.key === operationInfo?.fieldKey)
     const fileAccept = (rowMetaField as RowMetaField)?.fileAccept
+    const fileMaxSize = (rowMetaField as RowMetaField)?.fileMaxSize
     const available = !!rowMeta && utils.flattenOperations(rowMeta.actions).some(action => action.type === operationInfo?.actionKey)
     // The zone is always shown, it is disabled until row meta is loaded and while the action is unavailable (CXBOX-1218)
     const disabled = !available || (!!operationInfo?.fieldKey && !rowMetaField)
@@ -45,22 +46,26 @@ export const FileUpload = ({ mode, widget, operationInfo, children, uploadType =
         getAddedFileList,
         clearAddedFiles,
         initializeNotSupportedFile,
+        initializeFileTooLargeFile,
         callbackRef
-    } = useBulkUploadFiles(bcName, fileAccept)
+    } = useBulkUploadFiles(bcName, fileAccept, fileMaxSize)
 
     const beforeUpload = useCallback(
         file => {
-            if (checkFileFormat(file.name, fileAccept)) {
-                initializeNewAddedFile(file.uid, file.name, uploadType)
-
-                return true
+            if (!checkFileFormat(file.name, fileAccept)) {
+                initializeNotSupportedFile(file.name, uploadType)
+                return false
             }
 
-            initializeNotSupportedFile(file.name, uploadType)
+            if (fileMaxSize && file.size > fileMaxSize) {
+                initializeFileTooLargeFile(file.name, uploadType)
+                return false
+            }
 
-            return false
+            initializeNewAddedFile(file.uid, file.name, uploadType)
+            return true
         },
-        [fileAccept, initializeNewAddedFile, initializeNotSupportedFile, uploadType]
+        [fileAccept, fileMaxSize, initializeFileTooLargeFile, initializeNewAddedFile, initializeNotSupportedFile, uploadType]
     )
 
     const onChange = useCallback(
@@ -92,6 +97,8 @@ export const FileUpload = ({ mode, widget, operationInfo, children, uploadType =
     }
 
     const hintText = useFileUploadHint(fileAccept)
+    const maxFileSizeHint = useFileUploadMaxSizeHint(fileMaxSize)
+    const uploadHint = [hintText, maxFileSizeHint].filter(Boolean).join(' ')
 
     // Needed to process files with an inappropriate extension. Such files are not included in the beforeUpload and onChange handlers of the Upload component.
     const handleDrop: DragEventHandler<HTMLDivElement> = event => {
@@ -102,6 +109,12 @@ export const FileUpload = ({ mode, widget, operationInfo, children, uploadType =
             .filter(file => !checkFileFormat(file.name, fileAccept))
             .forEach(file => {
                 initializeNotSupportedFile(file.name)
+            })
+
+        files
+            .filter(file => fileMaxSize && file.size > fileMaxSize)
+            .forEach(file => {
+                initializeFileTooLargeFile(file.name)
             })
     }
 
@@ -126,7 +139,7 @@ export const FileUpload = ({ mode, widget, operationInfo, children, uploadType =
                         <p className={styles.imitationButton}>{t('Click Here to Select Files')}</p>
                         <p className={cn(styles.text, styles.bold, styles.mr4)}>{t('Or drag files to this area')}</p>
                         <p className={styles.text}>{t('Add at least one file, support for a single or bulk upload')}</p>
-                        <p className={styles.hint}>{hintText}</p>
+                        <p className={styles.hint}>{uploadHint}</p>
                     </Upload.Dragger>
                 ) : (
                     <Upload {...commonUploadProps}>{children}</Upload>

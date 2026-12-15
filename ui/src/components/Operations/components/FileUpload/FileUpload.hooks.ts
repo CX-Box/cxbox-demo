@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import prettyBytes from 'pretty-bytes'
 import { AddedFileInfo } from '@components/Operations/components/FileUpload/FileUpload.interfaces'
 import { useAppDispatch } from '@store'
 import {
@@ -46,6 +47,12 @@ export const useFileUploadHint = (accept?: string) => {
     return hintPermission ? t('Supports only format', { permission: hintPermission }) : ''
 }
 
+export const useFileUploadMaxSizeHint = (maxSize?: number) => {
+    const { t } = useTranslation()
+
+    return maxSize ? t('Supports files up to', { maxSize: prettyBytes(maxSize) }) : ''
+}
+
 export const useStatusesInformation = (accept?: string) => {
     const { t } = useTranslation()
 
@@ -53,11 +60,13 @@ export const useStatusesInformation = (accept?: string) => {
         ({
             fileName,
             fileStatus,
-            uploadType
+            uploadType,
+            fileMaxSize
         }: {
             fileName?: string
             fileStatus?: AddedFileInfo['status']
             uploadType?: AddedFileInfo['uploadType']
+            fileMaxSize?: number
         } = {}) => {
             if (fileStatus === UPLOAD_FILE_STATUS.done) {
                 return uploadType === UPLOAD_TYPE.create
@@ -72,6 +81,10 @@ export const useStatusesInformation = (accept?: string) => {
                     format: getFileExtension(fileName)?.toLowerCase(),
                     listOfFormats: getFilePermissionFromAccept(accept)?.toLowerCase()
                 })
+            } else if (fileStatus === UPLOAD_FILE_STATUS.fileTooLarge) {
+                return t('Skipped. File size exceeds the limit', {
+                    maxSize: fileMaxSize ? prettyBytes(fileMaxSize) : ''
+                })
             } else if (fileStatus === UPLOAD_FILE_STATUS.canceled) {
                 return t('Skipped. The file upload was cancelled because a new file was added')
             }
@@ -84,7 +97,7 @@ export const useStatusesInformation = (accept?: string) => {
     }
 }
 
-export const useUploadFilesInfo = (accept?: string) => {
+export const useUploadFilesInfo = (accept?: string, fileMaxSize?: number) => {
     const [addedFileDictionary, setAddedFileDictionary] = useState<Record<string, AddedFileInfo>>({})
     const addedFileList = useMemo(() => Object.values(addedFileDictionary), [addedFileDictionary])
     const { getStatusInformation } = useStatusesInformation(accept)
@@ -104,7 +117,8 @@ export const useUploadFilesInfo = (accept?: string) => {
                         statusInformation: getStatusInformation({
                             fileStatus: updatedFileInfo.status,
                             fileName: updatedFileInfo.name,
-                            uploadType: updatedFileInfo.uploadType
+                            uploadType: updatedFileInfo.uploadType,
+                            fileMaxSize
                         }),
                         errorMessage: error ? processFileUploadErrorMessage(error) : undefined,
                         uid
@@ -112,7 +126,7 @@ export const useUploadFilesInfo = (accept?: string) => {
                 }
             })
         },
-        [getStatusInformation]
+        [getStatusInformation, fileMaxSize]
     )
 
     const initializeNewAddedFile = useCallback(
@@ -130,6 +144,21 @@ export const useUploadFilesInfo = (accept?: string) => {
             setTimeout(() => {
                 updateAddedFile(uid, {
                     status: UPLOAD_FILE_STATUS.notSupportedExtension,
+                    percent: 100
+                })
+            }, 100)
+        },
+        [initializeNewAddedFile, updateAddedFile]
+    )
+
+    const initializeFileTooLargeFile = useCallback(
+        (fileName: string, uploadType?: string) => {
+            const uid = `${fileName}-${Date.now()}`
+            initializeNewAddedFile(uid, fileName, uploadType)
+
+            setTimeout(() => {
+                updateAddedFile(uid, {
+                    status: UPLOAD_FILE_STATUS.fileTooLarge,
                     percent: 100
                 })
             }, 100)
@@ -189,6 +218,7 @@ export const useUploadFilesInfo = (accept?: string) => {
         updateAddedFile,
         initializeNewAddedFile,
         initializeNotSupportedFile,
+        initializeFileTooLargeFile,
         getAddedFile,
         getAddedFileList,
         clearAddedFiles,
@@ -226,8 +256,8 @@ export const useAutoRemoveSuccessFiles = (addedFileList: AddedFileInfo[], remove
     return callbackRef
 }
 
-export const useUploadFilesInfoWithAutoRemove = (accept?: string) => {
-    const uploadFilesInfo = useUploadFilesInfo(accept)
+export const useUploadFilesInfoWithAutoRemove = (accept?: string, fileMaxSize?: number) => {
+    const uploadFilesInfo = useUploadFilesInfo(accept, fileMaxSize)
     const callbackRef = useAutoRemoveSuccessFiles(uploadFilesInfo.getAddedFileList(), uploadFilesInfo.removeAddedFiles)
 
     return {
@@ -236,8 +266,8 @@ export const useUploadFilesInfoWithAutoRemove = (accept?: string) => {
     }
 }
 
-export const useBulkUploadFiles = (bcName: string, accept?: string) => {
-    const uploadFilesInfo = useUploadFilesInfoWithAutoRemove(accept)
+export const useBulkUploadFiles = (bcName: string, accept?: string, fileMaxSize?: number) => {
+    const uploadFilesInfo = useUploadFilesInfoWithAutoRemove(accept, fileMaxSize)
     const { getAddedFileList } = uploadFilesInfo
     const addedFileList = getAddedFileList()
 

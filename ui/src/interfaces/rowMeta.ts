@@ -8,6 +8,7 @@ import { EmptyNodeLevel } from '@components/widgets/Table/groupingHierarchy'
 
 export interface RowMetaField extends CoreRowMetaField {
     fileAccept?: string
+    fileMaxSize?: number
     /**
      * TODO: move to core
      */

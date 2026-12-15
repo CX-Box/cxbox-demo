@@ -77,6 +77,8 @@
         "Screen is missing or unavailable for your role": "Screen {{screenName}} is missing or unavailable for your role",
         "View is missing or unavailable for your role": "View {{viewName}} is missing or unavailable for your role",
         "Supports only format": "Supports only {{permission}} format",
+        "Supports files up to": "Supports files up to {{maxSize}}",
+        "Skipped. File size exceeds the limit": "Skipped. The file size limit of {{maxSize}} has been exceeded",
         "of total": "of {{total}}",
         "limit / page": "{{limit}} / page",
         "Success. File loaded and new row created": "Success. File loaded and new row created",

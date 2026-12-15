@@ -51,8 +51,9 @@ const FileUpload: React.FunctionComponent<Props> = ({
     const rowMeta = useAppSelector(state => state.view.rowMeta[bcName]?.[bcUrl])
     const rowMetaField = rowMeta?.fields.find(field => field.key === fieldMeta.key) as RowMetaField | undefined
     const fileAccept = rowMetaField?.fileAccept
-    const { getAddedFileList, clearAddedFiles, initializeNewAddedFile, initializeNotSupportedFile, updateAddedFile, callbackRef } =
-        useUploadFilesInfoWithAutoRemove(fileAccept)
+    const fileMaxSize = rowMetaField?.fileMaxSize
+    const { getAddedFileList, clearAddedFiles, initializeNewAddedFile, initializeNotSupportedFile, initializeFileTooLargeFile, updateAddedFile, callbackRef } =
+        useUploadFilesInfoWithAutoRemove(fileAccept, fileMaxSize)
 
     const dispatch = useAppDispatch()
 
@@ -76,19 +77,21 @@ const FileUpload: React.FunctionComponent<Props> = ({
 
     const beforeUpload = useCallback(
         file => {
-            if (checkFileFormat(file.name, fileAccept)) {
-                clearAddedFiles(['done'])
-
-                initializeNewAddedFile(file.uid, file.name, uploadType)
-
-                return true
+            if (!checkFileFormat(file.name, fileAccept)) {
+                initializeNotSupportedFile(file.name, uploadType)
+                return false
             }
 
-            initializeNotSupportedFile(file.name, uploadType)
+            if (fileMaxSize && file.size > fileMaxSize) {
+                initializeFileTooLargeFile(file.name, uploadType)
+                return false
+            }
 
-            return false
+            clearAddedFiles(['done'])
+            initializeNewAddedFile(file.uid, file.name, uploadType)
+            return true
         },
-        [clearAddedFiles, fileAccept, initializeNewAddedFile, initializeNotSupportedFile]
+        [clearAddedFiles, fileAccept, fileMaxSize, initializeFileTooLargeFile, initializeNewAddedFile, initializeNotSupportedFile]
     )
 
     const onStartUpload = useCallback(

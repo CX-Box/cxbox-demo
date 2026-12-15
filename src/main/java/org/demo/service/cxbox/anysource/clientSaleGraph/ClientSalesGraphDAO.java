@@ -1,10 +1,16 @@
 package org.demo.service.cxbox.anysource.clientSaleGraph;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.cxbox.core.controller.param.QueryParameters;
@@ -83,7 +89,7 @@ public class ClientSalesGraphDAO extends AbstractAnySourceBaseDAO<GraphEdgeDTO> 
 				? Long.parseLong(parentIdString.substring(parentIdString.indexOf('-') + 1))
 				: null;
 
-		var edges = clientSalesGraphRepository.findGraphEdges(parentId);
+		var edges = findGraphEdges(parentId);
 		RelationGraphUtils.enrichWithRootEdges(edges);
 		var nodes = clientRepository.findAllById(edges.stream().map(GraphEdgePrj::targetNodeId).toList())
 				.stream()
@@ -112,6 +118,45 @@ public class ClientSalesGraphDAO extends AbstractAnySourceBaseDAO<GraphEdgeDTO> 
 		}
 		result.sort(Comparator.comparing(GraphEdgeDTO::getOrderByGraph).reversed());
 		return result;
+	}
+
+	/**
+	 * Finds all sale edges of the graph the selected client belongs to: all its direct and indirect sellers and buyers.
+	 * The graph is walked in Java (not by a recursive SQL), because the recursive SQL syntax is different in
+	 * PostgreSQL ({@code WITH RECURSIVE}) and Oracle ({@code WITH ... CYCLE}).
+	 */
+	private static Long toLong(Object number) {
+		// the Java type of a SQL number depends on the database (BigDecimal, BigInteger, Long...)
+		return number == null ? null : ((Number) number).longValue();
+	}
+
+	private List<GraphEdgePrj> findGraphEdges(long parentId) {
+		var allEdges = clientSalesGraphRepository.findAllGraphEdges().stream()
+				.map(row -> new GraphEdgePrj(toLong(row[0]), toLong(row[1]), toLong(row[2])))
+				.toList();
+
+		// Sale to oneself is a cycle - it does not lead to other clients, so it is not used for walking
+		Map<Long, Set<Long>> neighbours = new HashMap<>();
+		for (var edge : allEdges) {
+			if (edge.sourceNodeId() != null && !edge.sourceNodeId().equals(edge.targetNodeId())) {
+				neighbours.computeIfAbsent(edge.sourceNodeId(), id -> new HashSet<>()).add(edge.targetNodeId());
+				neighbours.computeIfAbsent(edge.targetNodeId(), id -> new HashSet<>()).add(edge.sourceNodeId());
+			}
+		}
+
+		Set<Long> graphNodes = new HashSet<>(Set.of(parentId));
+		Deque<Long> queue = new ArrayDeque<>(graphNodes);
+		while (!queue.isEmpty()) {
+			for (var neighbour : neighbours.getOrDefault(queue.poll(), Set.of())) {
+				if (graphNodes.add(neighbour)) {
+					queue.add(neighbour);
+				}
+			}
+		}
+
+		return allEdges.stream()
+				.filter(edge -> graphNodes.contains(edge.sourceNodeId()) && graphNodes.contains(edge.targetNodeId()))
+				.collect(Collectors.toCollection(ArrayList::new)); // must be mutable: see RelationGraphUtils.enrichWithRootEdges
 	}
 
 }

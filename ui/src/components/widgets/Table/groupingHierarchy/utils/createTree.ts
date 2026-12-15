@@ -44,7 +44,7 @@ export const createTree = <T extends CustomDataItem>(
               emptyNodes: [] as GroupNodeType[],
               defaultExtendedDictionary: undefined
           }
-    const normalizedArray = mergeEmptyGroupRowsWithOther(array, emptyNodesList, sortedGroupKeys, sorters) as NodeType[]
+    const normalizedArray = mergeEmptyGroupRowsWithOther(array, emptyNodesList, sortedGroupKeys, sorters, emptyNodes) as NodeType[]
 
     normalizedArray.forEach(item => {
         if (isUnallocatedRecord(item, sortedGroupKeys)) {

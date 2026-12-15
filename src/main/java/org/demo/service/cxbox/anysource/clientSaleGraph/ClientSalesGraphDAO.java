@@ -125,8 +125,15 @@ public class ClientSalesGraphDAO extends AbstractAnySourceBaseDAO<GraphEdgeDTO> 
 	 * The graph is walked in Java (not by a recursive SQL), because the recursive SQL syntax is different in
 	 * PostgreSQL ({@code WITH RECURSIVE}) and Oracle ({@code WITH ... CYCLE}).
 	 */
+	private static Long toLong(Object number) {
+		// the Java type of a SQL number depends on the database (BigDecimal, BigInteger, Long...)
+		return number == null ? null : ((Number) number).longValue();
+	}
+
 	private List<GraphEdgePrj> findGraphEdges(long parentId) {
-		var allEdges = clientSalesGraphRepository.findAllGraphEdges();
+		var allEdges = clientSalesGraphRepository.findAllGraphEdges().stream()
+				.map(row -> new GraphEdgePrj(toLong(row[0]), toLong(row[1]), toLong(row[2])))
+				.toList();
 
 		// Sale to oneself is a cycle - it does not lead to other clients, so it is not used for walking
 		Map<Long, Set<Long>> neighbours = new HashMap<>();

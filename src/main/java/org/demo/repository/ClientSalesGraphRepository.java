@@ -2,7 +2,6 @@ package org.demo.repository;
 
 import java.util.List;
 import org.demo.entity.Client;
-import org.demo.conf.cxbox.extension.relationGraph.dto.GraphEdgePrj;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListPagingAndSortingRepository;
 import org.springframework.stereotype.Repository;
@@ -11,7 +10,9 @@ import org.springframework.stereotype.Repository;
 public interface ClientSalesGraphRepository extends ListPagingAndSortingRepository<Client, Long> {
 
 	/**
-	 * Returns all sales between clients grouped by seller and buyer with the total sum.
+	 * Returns all sales between clients grouped by seller and buyer with the total sum: rows of
+	 * {@code [sellerId, buyerId, sum]}. The numbers are returned as is ({@code Number}: the Java type depends on the
+	 * database - e.g. {@code BigDecimal} in PostgreSQL), they are converted to {@code Long} in {@code ClientSalesGraphDAO}.
 	 * <p>
 	 * Plain SQL without recursion: the same query works on PostgreSQL and Oracle
 	 * (recursive CTE syntax differs: {@code WITH RECURSIVE} in PostgreSQL, {@code WITH} + {@code CYCLE} in Oracle).
@@ -20,13 +21,13 @@ public interface ClientSalesGraphRepository extends ListPagingAndSortingReposito
 	 */
 	@Query(nativeQuery = true, value = """
 			SELECT
-				CAST(s.client_seller_id AS NUMERIC(19,0)) AS sourceNodeId,
-				CAST(s.client_id AS NUMERIC(19,0))        AS targetNodeId,
-				CAST(SUM(s.sum) AS NUMERIC(19,0))         AS value
+				s.client_seller_id AS sourceNodeId,
+				s.client_id        AS targetNodeId,
+				SUM(s.sum)         AS value
 			FROM sale s
 			WHERE s.client_seller_id IS NOT NULL
 				AND s.client_id IS NOT NULL
 			GROUP BY s.client_seller_id, s.client_id
 			""")
-	List<GraphEdgePrj> findAllGraphEdges();
+	List<Object[]> findAllGraphEdges();
 }

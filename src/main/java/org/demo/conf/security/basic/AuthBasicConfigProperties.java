@@ -1,5 +1,6 @@
 package org.demo.conf.security.basic;
 
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -17,8 +18,17 @@ public class AuthBasicConfigProperties {
 
 	/**
 	 * Demo has no password storage: with HTTP Basic every user signs in with this password.
-	 * Used only when {@link #enabled} is true. The default value is set in application.yml (AUTH_BASIC_PASSWORD).
+	 * Required when {@link #enabled} is true: set it in the environment variable AUTH_BASIC_PASSWORD.
 	 */
 	private String password;
+
+	@PostConstruct
+	void checkPassword() {
+		if (Boolean.TRUE.equals(enabled) && (password == null || password.isBlank())) {
+			throw new IllegalStateException(
+					"HTTP Basic authorization is enabled (app.auth-basic.enabled), but the password is not set: set AUTH_BASIC_PASSWORD"
+			);
+		}
+	}
 
 }

@@ -52,8 +52,15 @@ const FileUpload: React.FunctionComponent<Props> = ({
     const rowMetaField = rowMeta?.fields.find(field => field.key === fieldMeta.key) as RowMetaField | undefined
     const fileAccept = rowMetaField?.fileAccept
     const fileMaxSize = rowMetaField?.fileMaxSize
-    const { getAddedFileList, clearAddedFiles, initializeNewAddedFile, initializeNotSupportedFile, initializeFileTooLargeFile, updateAddedFile, callbackRef } =
-        useUploadFilesInfoWithAutoRemove(fileAccept, fileMaxSize)
+    const {
+        getAddedFileList,
+        clearAddedFiles,
+        initializeNewAddedFile,
+        initializeNotSupportedFile,
+        initializeFileTooLargeFile,
+        updateAddedFile,
+        callbackRef
+    } = useUploadFilesInfoWithAutoRemove(fileAccept, fileMaxSize)
 
     const dispatch = useAppDispatch()
 

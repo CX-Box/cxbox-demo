@@ -6,7 +6,11 @@ import { useTranslation } from 'react-i18next'
 import { UploadProps } from 'antd/es/upload/interface'
 import { OperationInfo } from '@interfaces/widget'
 import cn from 'classnames'
-import { useBulkUploadFiles, useFileUploadHint, useFileUploadMaxSizeHint } from '@components/Operations/components/FileUpload/FileUpload.hooks'
+import {
+    useBulkUploadFiles,
+    useFileUploadHint,
+    useFileUploadMaxSizeHint
+} from '@components/Operations/components/FileUpload/FileUpload.hooks'
 import { UploadListContainer } from '@components/Operations/components/FileUpload/UploadListContainer'
 import {
     checkFileFormat,
@@ -109,12 +113,6 @@ export const FileUpload = ({ mode, widget, operationInfo, children, uploadType =
             .filter(file => !checkFileFormat(file.name, fileAccept))
             .forEach(file => {
                 initializeNotSupportedFile(file.name)
-            })
-
-        files
-            .filter(file => fileMaxSize && file.size > fileMaxSize)
-            .forEach(file => {
-                initializeFileTooLargeFile(file.name)
             })
     }
 

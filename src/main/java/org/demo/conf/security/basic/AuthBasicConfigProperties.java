@@ -17,8 +17,8 @@ public class AuthBasicConfigProperties {
 
 	/**
 	 * Demo has no password storage: with HTTP Basic every user signs in with this password.
-	 * Used only when {@link #enabled} is true.
+	 * Used only when {@link #enabled} is true. The default value is set in application.yml (AUTH_BASIC_PASSWORD).
 	 */
-	private String password = "vanilla";
+	private String password;
 
 }

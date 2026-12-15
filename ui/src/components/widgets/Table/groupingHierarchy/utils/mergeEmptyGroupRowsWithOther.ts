@@ -1,15 +1,16 @@
 import { CustomDataItem } from '@components/widgets/Table/Table.interfaces'
-import { GroupingHierarchyEmptyGroupNode, GroupingHierarchyGroupNode } from '@components/widgets/Table/groupingHierarchy'
+import { EmptyNodeLevel, GroupingHierarchyEmptyGroupNode, GroupingHierarchyGroupNode } from '@components/widgets/Table/groupingHierarchy'
 import { BcSorter } from '@cxbox-ui/core'
 import { isUnallocatedRecord } from '@components/widgets/Table/groupingHierarchy/utils/isUnallocatedRecord'
 import { formGroupPathFromRecord } from '@components/widgets/Table/groupingHierarchy/utils/formGroupPathFromRecord'
-import { dynamicSort } from '@components/widgets/Table/groupingHierarchy/utils/dynamicSort'
+import { sortGroupRows } from '@components/widgets/Table/groupingHierarchy/utils/sortGroupRows'
 
 export const mergeEmptyGroupRowsWithOther = <T extends CustomDataItem>(
     records: T[],
     emptyNodesList: (GroupingHierarchyGroupNode | GroupingHierarchyEmptyGroupNode)[],
     sortedGroupKeys: string[] = [],
-    sorters?: BcSorter[]
+    sorters?: BcSorter[],
+    declaredLevels?: EmptyNodeLevel[] | null
 ) => {
     const resultRecords = [...records]
     const resultEmptyNodesList = [...emptyNodesList]
@@ -37,8 +38,9 @@ export const mergeEmptyGroupRowsWithOther = <T extends CustomDataItem>(
     const result = [...resultRecords, ...resultEmptyNodesList]
 
     if (sorters) {
-        // sort for correct display of the combined parent group
-        result.sort(dynamicSort(sorters))
+        // the order of the groups is the order of the backend: the values of defaultGroupingHierarchy in the listed order,
+        // the other ones in the order of the response (also for the correct display of the combined parent group)
+        return sortGroupRows(result, sortedGroupKeys, sorters, declaredLevels)
     }
 
     return result

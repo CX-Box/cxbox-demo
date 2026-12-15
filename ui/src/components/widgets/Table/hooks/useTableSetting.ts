@@ -154,7 +154,7 @@ export function useTableSetting(
     // Changes the order of fields contained in the meta
     const changeFieldOrder = useCallback(
         (oldIndex: number, newIndex: number) => {
-            const newOrderFields = setting?.orderFields?.length ? [...setting?.orderFields] : visibleFields.map(item => item.key)
+            const newOrderFields = calculateFieldsOrder([], visibleFields, setting?.orderFields).map(item => item.key)
             const leftColumnOffset = getColumnOffset('left')
 
             const currentItem: WidgetListField | undefined = resultedFields[oldIndex - leftColumnOffset]

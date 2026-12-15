@@ -77,6 +77,8 @@
         "Screen is missing or unavailable for your role": "L’écran {{screenName}} est manquant ou indisponible pour votre rôle",
         "View is missing or unavailable for your role": "La vue {{viewName}} est manquante ou indisponible pour votre rôle",
         "Supports only format": "Prend en charge uniquement le format {{permission}}",
+        "Supports files up to": "Prend en charge les fichiers jusqu'à {{maxSize}}",
+        "Skipped. File size exceeds the limit": "Ignoré. La limite de taille de fichier de {{maxSize}} a été dépassée",
         "of total": "sur {{total}}",
         "limit / page": "{{limit}} / page",
         "Success. File loaded and new row created": "Succès. Le fichier a été chargé et une nouvelle ligne a été créée",

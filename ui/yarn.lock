@@ -13213,7 +13213,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pretty-bytes@npm:^5.3.0, pretty-bytes@npm:^5.4.1":
+"pretty-bytes@npm:5.6.0, pretty-bytes@npm:^5.3.0, pretty-bytes@npm:^5.4.1":
   version: 5.6.0
   resolution: "pretty-bytes@npm:5.6.0"
   checksum: f69f494dcc1adda98dbe0e4a36d301e8be8ff99bfde7a637b2ee2820e7cb583b0fc0f3a63b0e3752c01501185a5cf38602c7be60da41bdf84ef5b70e89c370f3
@@ -16483,6 +16483,7 @@ __metadata:
     pdfjs-dist: "npm:3.11.174"
     pkijs: "npm:3.4.2"
     prettier: "npm:2.8.8"
+    pretty-bytes: "npm:5.6.0"
     query-string: "npm:5.1.1"
     rc-select: "npm:14.11.0"
     react: "npm:17.0.2"

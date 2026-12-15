@@ -65,6 +65,8 @@
       "Screen is missing or unavailable for your role": "Экран \"{{screenName}}\" отсутствует или недоступен для вашей роли",
       "View is missing or unavailable for your role": "Панель \"{{viewName}}\" отсутствует или недоступна для вашей роли",
       "Supports only format": "Поддерживает только {{permission}}.",
+      "Supports files up to": "Поддерживает файлы размером до {{maxSize}}",
+      "Skipped. File size exceeds the limit": "Файл пропущен. Превышен допустимый размер файла: {{maxSize}}",
       "of total": "из {{total}}",
       "limit / page": "{{limit}} на стр.",
       "Success. File loaded and new row created": "Загрузка успешна. Файл загружен и создана новая строка",

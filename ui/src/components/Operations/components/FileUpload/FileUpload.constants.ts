@@ -5,7 +5,8 @@ export const UPLOAD_FILE_STATUS = {
     error: 'error',
     canceled: 'canceled',
     removed: 'removed',
-    notSupportedExtension: 'notSupportedExtension'
+    notSupportedExtension: 'notSupportedExtension',
+    fileTooLarge: 'fileTooLarge'
 } as const
 
 export const PROGRESS_STATUS = {
@@ -23,6 +24,7 @@ export const UPLOAD_TO_PROGRESS_STATUS_MAP = {
     [UPLOAD_FILE_STATUS.done]: PROGRESS_STATUS.success,
     [UPLOAD_FILE_STATUS.removed]: PROGRESS_STATUS.normal,
     [UPLOAD_FILE_STATUS.notSupportedExtension]: PROGRESS_STATUS.canceled,
+    [UPLOAD_FILE_STATUS.fileTooLarge]: PROGRESS_STATUS.canceled,
     [UPLOAD_FILE_STATUS.canceled]: PROGRESS_STATUS.canceled,
     default: PROGRESS_STATUS.normal
 } as const

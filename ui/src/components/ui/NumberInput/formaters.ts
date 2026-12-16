@@ -6,23 +6,23 @@ export enum NumberTypes {
 
 /* Output formatters by field type */
 export const NumberInputFormat = {
-    [NumberTypes.number]: function number(value: number, digits = 0, nullable = true) {
+    [NumberTypes.number]: function number(value: number, digits = 0, nullable = true, useGrouping = true) {
         if (value === null && nullable) {
             return ''
         }
-        return getFormattedNumber(value || 0, digits, true)
+        return getFormattedNumber(value || 0, digits, useGrouping)
     },
-    [NumberTypes.money]: function money(value: number, digits = 2, nullable = true) {
+    [NumberTypes.money]: function money(value: number, digits = 2, nullable = true, useGrouping = true) {
         if (value === null && nullable) {
             return ''
         }
-        return getFormattedNumber(value || 0, digits, true)
+        return getFormattedNumber(value || 0, digits, useGrouping)
     },
-    [NumberTypes.percent]: function percent(value: number, digits = 0, nullable = true) {
+    [NumberTypes.percent]: function percent(value: number, digits = 0, nullable = true, useGrouping = true) {
         if (value === null && nullable) {
             return ''
         }
-        return getFormattedNumber(value || 0, digits, true) + ' %'
+        return getFormattedNumber(value || 0, digits, useGrouping) + ' %'
     }
 }
 

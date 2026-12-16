@@ -22,6 +22,7 @@ export const Number = ({ value, readOnly, onChange, ...rest }: NumberProps) => {
                 type={type}
                 currency={meta.currency}
                 digits={meta.digits}
+                useGrouping={meta.useGrouping}
                 nullable={meta.nullable}
                 onChange={onChange}
                 readOnly={readOnly}

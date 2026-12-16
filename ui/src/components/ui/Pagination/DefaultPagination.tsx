@@ -1,5 +1,6 @@
 import React from 'react'
 import { Pagination as AntPagination } from 'antd'
+import cn from 'classnames'
 import Limit from '@components/ui/Pagination/components/Limit'
 import AlternativePaginationButton from './components/AlternativePaginationButton/AlternativePaginationButton'
 import { useWidgetPaginationLimit } from '@features/pagination/hooks/useWidgetPaginationLimit'
@@ -12,9 +13,10 @@ export interface DefaultPaginationProps {
     meta: AppWidgetMeta
     alternativeType?: PaginationMode
     disabledLimit?: boolean
+    disabled?: boolean
 }
 
-function DefaultPagination({ meta, alternativeType, disabledLimit }: DefaultPaginationProps) {
+function DefaultPagination({ meta, alternativeType, disabledLimit, disabled }: DefaultPaginationProps) {
     const { changePage, page: bcPage, limit: bcLimit, total } = usePagination(meta.name)
 
     const limit = meta.limit || bcLimit
@@ -26,7 +28,7 @@ function DefaultPagination({ meta, alternativeType, disabledLimit }: DefaultPagi
     }
 
     return (
-        <div className={styles.container} data-test-widget-list-pagination={true}>
+        <div className={cn(styles.container, { [styles.disabled]: disabled })} data-test-widget-list-pagination={true}>
             <AntPagination
                 className={styles.pagination}
                 size="small"

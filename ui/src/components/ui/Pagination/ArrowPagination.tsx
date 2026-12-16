@@ -1,5 +1,6 @@
 import React from 'react'
 import { Button } from 'antd'
+import cn from 'classnames'
 import Limit from './components/Limit'
 import AlternativePaginationButton from './components/AlternativePaginationButton/AlternativePaginationButton'
 import { useWidgetPaginationLimit } from '@features/pagination/hooks/useWidgetPaginationLimit'
@@ -14,10 +15,11 @@ interface ArrowPaginationProps {
     meta: AppWidgetMeta
     alternativeType?: PaginationMode
     disabledLimit?: boolean
+    disabled?: boolean
     mode?: 'default' | 'smart'
 }
 
-const ArrowPagination: React.FC<ArrowPaginationProps> = ({ meta, alternativeType, disabledLimit, mode = 'default' }) => {
+const ArrowPagination: React.FC<ArrowPaginationProps> = ({ meta, alternativeType, disabledLimit, disabled, mode = 'default' }) => {
     const { hasNext, nextPage, prevPage, page: bcPage, limit: bcLimit, defaultLimit } = usePagination(meta.name)
 
     const limit = meta.limit || bcLimit
@@ -39,7 +41,7 @@ const ArrowPagination: React.FC<ArrowPaginationProps> = ({ meta, alternativeType
     }
 
     return (
-        <div className={styles.container} data-test-widget-list-pagination={true}>
+        <div className={cn(styles.container, { [styles.disabled]: disabled })} data-test-widget-list-pagination={true}>
             <div className={styles.arrows}>
                 <Button
                     className={styles.prevButton}

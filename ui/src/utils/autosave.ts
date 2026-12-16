@@ -11,18 +11,19 @@ import { OperationTypeCrud } from '@cxbox-ui/core'
  * @param store
  * @param next
  * @param isPopup
+ * @param bcNames BCs which take part in autosave, all BCs with pending changes by default
  * @category Utils
  */
 export function autosaveRoutine(
     action: AnyAction,
     store: MiddlewareAPI<Dispatch<AnyAction>, RootState>,
     next: Dispatch,
-    isPopup: boolean = false
+    isPopup: boolean = false,
+    bcNames?: string[]
 ) {
     const state = store.getState()
     const dispatch = store.dispatch
-    const pendingDataChanges = state.view.pendingDataChanges
-    const bcList = Object.keys(pendingDataChanges)
+    const bcList = bcNames ?? Object.keys(state.view.pendingDataChanges)
     /**
      * Here we need to find BC with unsaved changes called `baseBcName`
      * because current action will be dispatched after `baseBcName` saving.

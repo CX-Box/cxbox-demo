@@ -3,7 +3,7 @@ import { WidgetOperations } from '@cxbox-ui/schema'
 import { actions } from '@actions'
 import { coreOperations, OperationTypeCrud } from '@cxbox-ui/core'
 import { RootState } from '@store'
-import { autosaveRoutine, bcHasPendingAutosaveChanges, checkUnsavedChangesOfBc } from '@utils/autosave'
+import { autosaveRoutine, checkUnsavedChangesOfBc } from '@utils/autosave'
 
 export const saveFormMiddleware: Middleware =
     ({ getState, dispatch }: MiddlewareAPI<Dispatch, RootState>) =>
@@ -24,12 +24,22 @@ export const saveFormMiddleware: Middleware =
         const isNotSaveAction = !isSaveAction
 
         /**
+         * BCs which take part in autosave.
+         *
+         * Inside a popup it is the BC of the popup only. Checkboxes of a passive assoc popup change
+         * the multivalue of the callee (parent) BC, such changes are saved by the user with the Save
+         * button and must not be saved by switching rows inside the popup.
+         */
+        const popupBcName = state.view.popupData?.bcName
+        const autosaveBcNames = popupBcName ? [popupBcName] : undefined
+
+        /**
          * Checking if the action is `actions.sendOperation` of core type which called for another BC
          * Also BCs having pending `_associate` should be ignored
          */
         const actionBcName = isSendOperation && action.payload.bcName
         const hasAnotherUnsavedBc =
-            Object.keys(state.view.pendingDataChanges)
+            (autosaveBcNames ?? Object.keys(state.view.pendingDataChanges))
                 .filter(key => key !== actionBcName)
                 .filter(key => checkUnsavedChangesOfBc(state, key)).length > 0
         const isSendOperationForAnotherBc = isCoreSendOperation && hasAnotherUnsavedBc
@@ -66,41 +76,17 @@ export const saveFormMiddleware: Middleware =
         }
 
         /**
-         * Switching rows inside a popup saves only the popup BC.
-         * Pending changes of other BCs (e.g. multivalue of the callee form changed by the checkboxes of a passive assoc popup)
-         * stay unsaved until the user saves them.
-         */
-        const popupBcName = state.view.popupData?.bcName
-        const rowWidget = isSelectTableRowInitOnAnotherRowOrWidget
-            ? state.view.widgets?.find(widget => widget.name === action.payload.widgetName)
-            : undefined
-        if (popupBcName && rowWidget?.bcName === popupBcName) {
-            const popupCursor = state.screen.bo.bc[popupBcName]?.cursor as string
-
-            return bcHasPendingAutosaveChanges(state, popupBcName, popupCursor)
-                ? next(
-                      actions.sendOperation({
-                          bcName: popupBcName,
-                          operationType: OperationTypeCrud.save,
-                          widgetName: rowWidget.name,
-                          onSuccessAction: action
-                      })
-                  )
-                : next(action)
-        }
-
-        /**
          * final condition
          */
         const isNeedSaveCondition = isNotSaveAction && (isSendOperationForAnotherBc || isSelectTableRowInitOnAnotherRowOrWidget)
-        const isPopup = state.view.popupData?.bcName === (action as AnyAction).payload?.bcName
+        const isPopup = popupBcName === (action as AnyAction).payload?.bcName
 
         const wasForcedUpdateForPopup = isNeedSaveCondition && isPopup && (action as AnyAction).payload?.wasForcedUpdate
         /**
          * Default save operation CRUD
          */
         if (isNeedSaveCondition && !wasForcedUpdateForPopup) {
-            return autosaveRoutine(action, { getState, dispatch }, next, isPopup && isSendOperationForAnotherBc)
+            return autosaveRoutine(action, { getState, dispatch }, next, isPopup && isSendOperationForAnotherBc, autosaveBcNames)
         }
 
         return next(action)

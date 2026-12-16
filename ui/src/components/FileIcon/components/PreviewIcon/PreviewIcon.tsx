@@ -1,5 +1,5 @@
 import React from 'react'
-import { icons } from '../FileIcon/icons'
+import { icons } from '../../icons'
 import { isAudioExtension } from '@utils/fileViewer'
 import { Icon as AntIcon } from 'antd'
 import { isDefined } from '@utils/isDefined'

@@ -2,16 +2,12 @@ import React from 'react'
 import { Button, Icon, Progress, Tooltip } from 'antd'
 import { useTranslation } from 'react-i18next'
 import copyTextToClipboard from '@utils/copyTextToClipboard'
-import {
-    getProgressColorFromUploadStatus,
-    isFileException,
-    isFileUploading,
-    isFileUploadSuccess
-} from '@components/Operations/components/FileUpload/FileUpload.utils'
-import { AddedFileInfo } from '@components/Operations/components/FileUpload/FileUpload.interfaces'
-import { UPLOAD_FILE_STATUS } from '@components/Operations/components/FileUpload/FileUpload.constants'
-import { tooltipErrorFileUploadTextMaxDisplayed } from '@components/Operations/components/FileUpload/UploadList.constants'
+import { getProgressColorFromUploadStatus, isFileException, isFileUploading, isFileUploadSuccess } from '@utils/fileUpload'
+import { AddedFileInfo } from '@interfaces/fileUpload'
+import { UPLOAD_FILE_STATUS } from '@constants/fileUpload'
 import styles from './UploadList.less'
+
+const tooltipErrorFileUploadTextMaxDisplayed = 400
 
 export interface UploadListProps {
     fileList?: AddedFileInfo[]

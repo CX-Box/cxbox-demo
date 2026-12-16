@@ -4,11 +4,51 @@
   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd"
   logicalFilePath="db/changelog/0000101_pg_trgm.xml">
 
-  <!-- CXBOX-1456: fuzzy search. pg_trgm is a "trusted" extension since PostgreSQL 13: the database owner can create it
-       without superuser. On PostgreSQL < 13 or without the contrib package a DBA has to do it. -->
+  <!-- CXBOX-1456: fuzzy search, PostgreSQL stage 1 (extensions). pg_trgm and fuzzystrmatch are "trusted" extensions
+       since PostgreSQL 13: the database owner can create them without superuser. On PostgreSQL < 13 or without the
+       contrib package a DBA has to. The extensions are needed ONLY for the typo stage (cxbox.search.fuzzy.typo-enabled);
+       the normalised token search (cxbox.search.fuzzy.enabled) and the old behaviour work without them.
+       Soft degradation: if the extension is unavailable, the changeSet is skipped (MARK_RAN), the application starts,
+       and the exact stage keeps working; enable typo-enabled only after the extensions exist. -->
   <changeSet id="CXBOX-1456 pg_trgm" author="cxbox" dbms="postgresql">
+    <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+      <sqlCheck expectedResult="0">
+        SELECT count(*) FROM pg_available_extensions WHERE name IN ('pg_trgm', 'fuzzystrmatch') AND name NOT IN (SELECT extname FROM pg_extension)
+      </sqlCheck>
+    </preConditions>
     <sql>CREATE EXTENSION IF NOT EXISTS pg_trgm</sql>
-    <sql>CREATE INDEX IF NOT EXISTS client_full_name_trgm_idx ON CLIENT USING gin (lower(FULL_NAME) gin_trgm_ops)</sql>
+    <sql>CREATE EXTENSION IF NOT EXISTS fuzzystrmatch</sql>
+    <rollback>
+      <sql>DROP INDEX IF EXISTS client_full_name_trgm_idx</sql>
+      <sql>DROP EXTENSION IF EXISTS fuzzystrmatch</sql>
+      <sql>DROP EXTENSION IF EXISTS pg_trgm</sql>
+    </rollback>
+  </changeSet>
+
+  <!-- CXBOX-1456: fuzzy search, PostgreSQL stage 2 (index). The index expression MUST be the same expression as the
+       predicate uses: translate(lower(full_name), 'Ёё', 'ее') — including the ё→е normalization, so that both the
+       LIKE stage and the <% (trigram word-similarity) stage of the typo search are index-assisted by one index. -->
+  <changeSet id="CXBOX-1456 trigram index" author="cxbox" dbms="postgresql">
+    <preConditions onFail="MARK_RAN">
+      <sqlCheck expectedResult="2">
+        SELECT count(*) FROM pg_extension WHERE extname IN ('pg_trgm', 'fuzzystrmatch')
+      </sqlCheck>
+    </preConditions>
+    <sql>CREATE INDEX IF NOT EXISTS client_full_name_trgm_idx ON CLIENT USING gin (translate(lower(FULL_NAME), 'Ёё', 'ее') gin_trgm_ops)</sql>
+    <rollback>
+      <sql>DROP INDEX IF EXISTS client_full_name_trgm_idx</sql>
+    </rollback>
+  </changeSet>
+
+  <!-- CXBOX-1456: fuzzy search, Oracle. The same normalized predicate as PostgreSQL runs as plain SQL
+       (translate(lower(full_name), 'Ёё', 'ее') LIKE ...), so only a plain b-tree-compatible expression index helps the
+       leading-position searches; a trigram equivalent does not exist without Oracle Text, and Oracle Text is not
+       required for this stage. The typo stage is PostgreSQL only. -->
+  <changeSet id="CXBOX-1456 oracle normalized index" author="cxbox" dbms="oracle">
+    <sql>CREATE INDEX client_full_name_norm_idx ON CLIENT (translate(lower(FULL_NAME), 'Ёё', 'ее'))</sql>
+    <rollback>
+      <sql>DROP INDEX client_full_name_norm_idx</sql>
+    </rollback>
   </changeSet>
 
 </databaseChangeLog>

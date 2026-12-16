@@ -24,8 +24,17 @@ cxbox:
     default-date: 1970.01.01
   search:
     fuzzy:
+      # Enabled: normalised token search (lower, ё→е, punctuation stripped), AND over words.
+      # Works on PostgreSQL and Oracle. No DB extension needed.
       enabled: ${SEARCH_FUZZY_ENABLED:false}
-      threshold: 0.4
+      # Typo stage (PostgreSQL only). Requires pg_trgm and fuzzystrmatch extensions (see liquibase changeset
+      # 0000101_pg_trgm.xml). When the exact stage finds nothing, a second query with edit-distance tolerance runs.
+      # See typo-tolerance table below.
+      typo-enabled: ${SEARCH_FUZZY_TYPO_ENABLED:false}
+      # pg_trgm.word_similarity_threshold: 0.35 catches all checked typo kinds (missing/extra/swapped/wrong letter).
+      typo-threshold: 0.35
+      # Edit distance limit: 1 for 3–5 letter tokens, 2 for 6+ letter tokens.
+      typo-max-distance: 2
   meta:
     dev-panel-enabled: ${DEV_PANEL_ENABLED:true}
     validation:

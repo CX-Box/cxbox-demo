@@ -120,25 +120,20 @@ const Dictionary: React.FC<DictionaryProps> = props => {
             )
         }
 
-        const currentValues = multiple
-            ? ((value as interfaces.MultivalueSingleValue[]) ?? []).map(item => item.value)
-            : value
-            ? [value as string]
-            : []
-        const absentValues = currentValues.filter(currentValue => !values?.some(item => item.value === currentValue))
+        const isInValues = (itemValue: string) => values?.some(item => item.value === itemValue)
+        const getAllValuesIcon = (itemValue: string) => rowFieldMeta?.allValues?.find(item => item.value === itemValue)?.icon
 
-        return [
-            ...absentValues.map(absentValue =>
-                renderOption(absentValue, rowFieldMeta?.allValues?.find(item => item.value === absentValue)?.icon, true)
-            ),
-            ...(values ?? []).map(item => renderOption(item.value, item.icon))
-        ]
+        const hiddenOptions = getSelectedValues(value, multiple)
+            .filter(selectedValue => !isInValues(selectedValue))
+            .map(selectedValue => renderOption(selectedValue, getAllValuesIcon(selectedValue), true))
+        const valueOptions = (values ?? []).map(item => renderOption(item.value, item.icon))
+
+        return [...hiddenOptions, ...valueOptions]
     }, [values, multiple, value, metaIcon, valueIcon, meta.mode, rowFieldMeta?.allValues])
 
     if (readOnly) {
         // the current value may be absent from `values` (e.g. excluded from the dictionary), but `allValues` still holds its icon
-        const iconParams =
-            values?.find(item => item.value === value)?.icon ?? rowFieldMeta?.allValues?.find(item => item.value === value)?.icon
+        const iconParams = rowFieldMeta?.allValues?.find(item => item.value === value)?.icon
         const icon = getIconByParams(iconParams)
         const isIconMode = meta.mode === EDictionaryMode.icon
 
@@ -180,6 +175,19 @@ const Dictionary: React.FC<DictionaryProps> = props => {
 }
 
 export default React.memo(Dictionary)
+
+/**
+ * Returns the values selected in the field: all the values of a multiple field, otherwise the value itself (none if it is empty)
+ *
+ * @param value Value of the field
+ * @param multiple Whether the field holds several values
+ */
+function getSelectedValues(value: DictionaryProps['value'], multiple?: boolean): string[] {
+    if (multiple) {
+        return ((value as interfaces.MultivalueSingleValue[]) ?? []).map(item => item.value)
+    }
+    return value ? [value as string] : []
+}
 
 /**
  * Returns Icon component

@@ -49,7 +49,8 @@ public class ClientSuggestionService extends VersionAwareResponseService<ClientR
 		if (StringUtils.isBlank(query)) {
 			return specification;
 		}
-		Specification<Client> search = fuzzySearchService.contains(Client.class, Client_.fullName, query, specification);
+		Specification<Client> scope = and(getParentSpecification(bc), specification);
+		Specification<Client> search = fuzzySearchService.contains(Client.class, Client_.fullName, query, scope);
 		return and(search, specification);
 	}
 

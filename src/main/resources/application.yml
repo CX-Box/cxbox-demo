@@ -28,13 +28,14 @@ cxbox:
       # Works on PostgreSQL and Oracle. No DB extension needed.
       enabled: ${SEARCH_FUZZY_ENABLED:false}
       # Typo stage (PostgreSQL only). Requires pg_trgm and fuzzystrmatch extensions (see liquibase changeset
-      # 0000101_pg_trgm.xml). When the exact stage finds nothing, a second query with edit-distance tolerance runs.
-      # See typo-tolerance table below.
+      # 0000101_pg_trgm.xml). The search falls back to edit distance when too few exact matches are found.
       typo-enabled: ${SEARCH_FUZZY_TYPO_ENABLED:false}
-      # pg_trgm.word_similarity_threshold: 0.35 catches all checked typo kinds (missing/extra/swapped/wrong letter).
-      typo-threshold: 0.35
+      # Candidates must also meet the pg_trgm word similarity threshold.
+      typo-threshold: ${SEARCH_FUZZY_TYPO_THRESHOLD:0.35}
       # Edit distance limit: 1 for 3–5 letter tokens, 2 for 6+ letter tokens.
       typo-max-distance: 2
+      # 1 means the typo stage runs only if the exact stage finds zero rows.
+      typo-fallback-below: ${SEARCH_FUZZY_TYPO_FALLBACK_BELOW:1}
   meta:
     dev-panel-enabled: ${DEV_PANEL_ENABLED:true}
     validation:
@@ -115,7 +116,7 @@ spring:
   liquibase:
     change-log: classpath:/db/db.changelog-master.xml
     drop-first: true
-    contexts: local
+    contexts: ${LIQUIBASE_CONTEXTS:local}
   cache:
     type: SIMPLE
   jpa:

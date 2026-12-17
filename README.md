@@ -94,6 +94,25 @@ press green button in Application.java
 
 * Feel free to use this demo project as template to start your own projects!
 
+### Client name suggestions with CXBOX-1456 v2
+
+The **Client Name** suggestion field on the client edit page sends the typed `query` to the `clientSuggestion` business component. Build and install the CXBOX-1456 v2 core snapshot (`5.0.5-CXBOX-1456-v2-SNAPSHOT`) before building this demo with Maven.
+
+- `SEARCH_FUZZY_ENABLED=true` enables normalized substring matching on PostgreSQL and Oracle. Every token must match. Case, `ё`/`е`, punctuation between tokens and token order can vary.
+- `SEARCH_FUZZY_TYPO_ENABLED=true` adds the PostgreSQL fallback when the first stage finds zero rows by default. PostgreSQL requires `pg_trgm` and `fuzzystrmatch`. Set `LIQUIBASE_CONTEXTS=local,fuzzy-search-typos` to let Liquibase install `fuzzystrmatch` on a local demo database. On a managed database, the extensions can be provisioned before enabling the fallback.
+- `SEARCH_FUZZY_TYPO_THRESHOLD` sets the trigram threshold (default `0.35`). `SEARCH_FUZZY_TYPO_FALLBACK_BELOW` sets the minimum number of exact rows needed to skip the typo stage (default `1`). The fallback allows one edit for 3–5 letter tokens and two edits for tokens with 6 or more letters by default. Short tokens and tokens containing digits use substring matching. Results in the fallback are ordered by edit distance.
+
+With a row named `Фёдоров Пётр Сергеевич` and the default settings:
+
+| Input | Result |
+| --- | --- |
+| `ПЁТР, федоров` | Matches in the first stage on both databases |
+| `федров`, `федоррв`, `федороов`, `фдеоров` | Matches in the PostgreSQL fallback (missing, wrong, extra and swapped letters) |
+| `федров серг` | Matches in the PostgreSQL fallback, with `серг` as an exact prefix |
+| `федрв`, `федоровпетр`, `пр`, `atljhjd`, `fedorov` | No match for this row |
+
+For `Иван Петров`, `ивн` matches in the PostgreSQL fallback. `ивна` takes two edits, so it exceeds the one-edit limit for four-letter tokens. `кит` and `кот` have an edit distance of one and a trigram similarity of `0.25`, which falls below the default threshold. For `ООО Альфа 24`, `24` matches and `25` does not. The Oracle example uses the first stage.
+
 ## License
 
 CXBox Demo is an open-source project with the [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) license

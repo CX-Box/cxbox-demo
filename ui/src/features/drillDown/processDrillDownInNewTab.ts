@@ -5,7 +5,9 @@ import openInNewTab from './openInNewTab'
 import { openNotification } from '@components/NotificationsContainer/utils'
 import { RootState } from '@store'
 import { DrillDownType, RowMeta } from '@cxbox-ui/core'
-import getDrillDownWidgetField from './getDrillDownWidgetField'
+import getFieldDrillDown from './getFieldDrillDown'
+import { warnFieldDrillDown } from './resolveFieldDrillDown'
+import isInnerLinkWithFiltersOrSorters from './isInnerLinkWithFiltersOrSorters'
 
 const processDrillDownInNewTab = (
     state: RootState,
@@ -16,26 +18,23 @@ const processDrillDownInNewTab = (
     bcName: string,
     copyLink?: boolean
 ) => {
-    const drillDownField = rowMeta.fields.find(field => field.key === fieldKey)
-    const drillDownKey = getDrillDownWidgetField(state, widgetName, bcName, fieldKey)?.drillDownKey as string
-    const customDrillDownUrl = state.data[bcName]?.find(record => record.id === cursor)?.[drillDownKey] as string
-    const drillDownUrl = customDrillDownUrl || drillDownField?.drillDown
+    const drillDown = getFieldDrillDown(state, rowMeta, widgetName, fieldKey, cursor, bcName)
+    const { url: drillDownUrl, type } = drillDown
 
-    if (drillDownUrl) {
-        const urlObject = new URL(drillDownUrl, window.location.origin)
+    warnFieldDrillDown(widgetName, fieldKey, drillDown)
 
-        if (urlObject.searchParams?.size) {
-            openNotification({
-                type: 'warning',
-                message: t(
-                    'Opening drill-downs with non-ID-based filtering in a new tab is currently not supported. Please contact your administrator'
-                )
-            })
-            return
-        }
+    const drillDownType = type || DrillDownType.inner
+
+    if (drillDownUrl && isInnerLinkWithFiltersOrSorters(drillDownUrl, drillDownType)) {
+        openNotification({
+            type: 'warning',
+            message: t(
+                'Opening drill-downs with non-ID-based filtering in a new tab is currently not supported. Please contact your administrator'
+            )
+        })
+        return
     }
 
-    const drillDownType = (drillDownField?.drillDownType as DrillDownType | undefined) || DrillDownType.inner
     const drillDownFullUrl = getFullUrl(drillDownUrl, drillDownType)
 
     if (drillDownFullUrl) {

@@ -35,7 +35,7 @@ import {
 } from '@components/widgets/CalendarList/utils'
 import { dayChanged, getAverageDate, monthChanged, toYMD } from '@utils/date'
 import { BcFilter, DataItem } from '@cxbox-ui/core'
-import { useFieldDrilldown } from '@hooks/useFieldDrilldown'
+import { useFieldDrilldown } from '@features/drillDown'
 import RowOperationsButton from '@components/widgets/CalendarList/components/others/RowOperations/RowOperationsButton'
 import { MoreLink } from '../others/MoreLink'
 import { useEventDataTransform } from '@components/widgets/CalendarList/hooks'

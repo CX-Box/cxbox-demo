@@ -34,7 +34,7 @@ import {
 } from '@components/widgets/CalendarList/utils'
 import { getAverageDate, yearChanged } from '@utils/date'
 import { BcFilter, DataItem } from '@cxbox-ui/core'
-import { useFieldDrilldown } from '@hooks/useFieldDrilldown'
+import { useFieldDrilldown } from '@features/drillDown'
 import { useEventDataTransform } from '@components/widgets/CalendarList/hooks'
 import { useCleanOldRangeFilters } from '@hooks/useCleanOldRangeFilters'
 import { isDefined } from '@utils/isDefined'

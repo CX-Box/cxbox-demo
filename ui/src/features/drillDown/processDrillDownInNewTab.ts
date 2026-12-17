@@ -1,7 +1,7 @@
 import { t } from 'i18next'
 import copyTextToClipboard from '@utils/copyTextToClipboard'
-import getFullUrl from '@utils/getFullUrl'
-import openInNewTab from '@utils/openInNewTab'
+import getFullUrl from './getFullUrl'
+import openInNewTab from './openInNewTab'
 import { openNotification } from '@components/NotificationsContainer/utils'
 import { RootState } from '@store'
 import { DrillDownType, RowMeta } from '@cxbox-ui/core'
@@ -35,7 +35,8 @@ const processDrillDownInNewTab = (
         }
     }
 
-    const drillDownFullUrl = getFullUrl(drillDownUrl, drillDownField?.drillDownType as DrillDownType)
+    const drillDownType = (drillDownField?.drillDownType as DrillDownType | undefined) || DrillDownType.inner
+    const drillDownFullUrl = getFullUrl(drillDownUrl, drillDownType)
 
     if (drillDownFullUrl) {
         if (copyLink) {

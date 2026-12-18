@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux'
 import DrillDownTooltipContent from '@components/ui/DrillDownTooltipContent/DrillDownTooltipContent'
 import { drillDownInNewTab } from '@actions'
 import copyTextToClipboard from '@utils/copyTextToClipboard'
-import openInNewTab from '@utils/openInNewTab'
+import { openInNewTab } from '@features/drillDown'
 import { WidgetFieldBase } from '@cxbox-ui/schema'
 
 export interface DrillDownToolsProps {

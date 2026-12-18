@@ -34,7 +34,7 @@ import {
 } from '@components/widgets/CalendarList/utils'
 import { getAverageDate, yearChanged } from '@utils/date'
 import { BcFilter, DataItem } from '@cxbox-ui/core'
-import { useFieldDrilldown } from '@hooks/useFieldDrilldown'
+import { useFieldDrilldown } from '@features/drillDown'
 import { useEventDataTransform } from '@components/widgets/CalendarList/hooks'
 import { useCleanOldRangeFilters } from '@hooks/useCleanOldRangeFilters'
 import { isDefined } from '@utils/isDefined'
@@ -251,10 +251,11 @@ const CalendarYear = React.forwardRef<CalendarYearApiHandle, CalendarYearProps>(
     const rowMetaInProgress = useAppSelector(selectBcMetaInProgress(internalWidget?.bcName))
     const dispatch = useDispatch()
 
-    const { drilldown: handleDrillDownByTitle, fieldMeta: titleFieldMeta } = useFieldDrilldown(
-        meta,
-        mapRefinerKeyToFieldKey(meta.options?.calendar).title
-    )
+    const {
+        drilldown: handleDrillDownByTitle,
+        fieldMeta: titleFieldMeta,
+        isDrillDown: isTitleDrillDown
+    } = useFieldDrilldown(meta, mapRefinerKeyToFieldKey(meta.options?.calendar).title)
 
     const [activePopoverUid, setActivePopoverUid] = useState<string | null>(null)
 
@@ -336,7 +337,7 @@ const CalendarYear = React.forwardRef<CalendarYearApiHandle, CalendarYearProps>(
                         <CalendarEvent
                             widgetName={meta.name}
                             drillDownFieldMeta={titleFieldMeta}
-                            onDrillDown={handleDrillDownByTitle}
+                            onDrillDown={isTitleDrillDown(arg.event.extendedProps as DataItem) ? handleDrillDownByTitle : undefined}
                             {...arg}
                         />
                     </div>
@@ -351,6 +352,7 @@ const CalendarYear = React.forwardRef<CalendarYearApiHandle, CalendarYearProps>(
             internalWidgetOperations,
             internalWidgetStyle,
             isActiveRecord,
+            isTitleDrillDown,
             meta,
             rowMetaInProgress,
             titleFieldMeta,

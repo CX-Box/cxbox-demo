@@ -23,6 +23,7 @@ import { buildBcUrl } from '@utils/buildBcUrl'
 import { useTranslation } from 'react-i18next'
 import FieldErrorPopupWrapper from '@components/FieldErrorPopupWrapper/FieldErrorPopupWrapper'
 import { customFields } from '@components/View/View'
+import { isFieldDrillDown } from '@features/drillDown'
 
 interface FieldOwnProps {
     widgetFieldMeta: interfaces.WidgetField
@@ -159,12 +160,12 @@ const Field: FunctionComponent<FieldProps> = ({
     const bgColor = widgetFieldMeta.bgColorKey ? (data?.[widgetFieldMeta.bgColorKey] as string) : widgetFieldMeta.bgColor
 
     const handleDrilldown = React.useMemo(() => {
-        return !disableDrillDown && widgetFieldMeta.drillDown
+        return !disableDrillDown && isFieldDrillDown(widgetFieldMeta, data)
             ? () => {
                   onDrillDown(widgetName, data?.id, bcName, widgetFieldMeta.key)
               }
             : undefined
-    }, [disableDrillDown, widgetFieldMeta.drillDown, widgetFieldMeta.key, onDrillDown, widgetName, data?.id, bcName])
+    }, [disableDrillDown, widgetFieldMeta, data, onDrillDown, widgetName, bcName])
 
     const handleInputBlur = React.useCallback(() => {
         if (localValue != null) {

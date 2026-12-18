@@ -4,8 +4,7 @@ import { t } from 'i18next'
 import DrillDownTooltipContent from '@components/ui/DrillDownTooltipContent/DrillDownTooltipContent'
 import { DrillDownType } from '@cxbox-ui/core'
 import copyTextToClipboard from '@utils/copyTextToClipboard'
-import openInNewTab from '@utils/openInNewTab'
-import getFullUrl from '@utils/getFullUrl'
+import { getFullUrl, openInNewTab } from '@features/drillDown'
 
 export interface SocketNotificationDrillDownProps {
     url?: string

@@ -37,7 +37,8 @@
       "maxRows": 3,
       "xValueFieldKey": "dateCreatedSales",
       "yValueFieldKey": "count",
-      "groupFieldKey": "saleStatus"
+      "groupFieldKey": "saleStatus",
+      "yGrid": null
     }
   }
 }

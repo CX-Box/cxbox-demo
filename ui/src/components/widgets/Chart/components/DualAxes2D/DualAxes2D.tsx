@@ -3,7 +3,7 @@ import { DualAxes as AntDualAxes } from '@ant-design/plots'
 import { useAppSelector } from '@store'
 import { useChart2D } from '../../hooks/useChart2D'
 import { getItemDescriptionValue } from '../../utils'
-import { getCombinedAxisOptions, getGeometryOption } from './utils'
+import { getCombinedAxisOptions, getGeometryOption, getYAxesOptions } from './utils'
 import { availableWidgetTypesForDualAxes2D, emptyArray } from './constants'
 import { DualAxesConfig } from '@ant-design/plots/es/components/dual-axes'
 import { Chart2DWidgetMeta, DualAxes2DWidgetMeta } from '@interfaces/widget'
@@ -53,19 +53,7 @@ const DualAxes2D: React.FC<DualAxes2DProps> = ({ meta }) => {
                     }
                 }),
                 xAxis: getCombinedAxisOptions(firstChartConfig.xAxis, secondChartConfig.xAxis),
-                yAxis: needToHideSecondYAxis
-                    ? [
-                          getCombinedAxisOptions(firstChartConfig.yAxis, secondChartConfig.yAxis),
-                          {
-                              ...getCombinedAxisOptions(firstChartConfig.yAxis, secondChartConfig.yAxis),
-                              title: null,
-                              label: null,
-                              line: null,
-                              tickLine: null,
-                              grid: null
-                          }
-                      ]
-                    : [firstChartConfig.yAxis, secondChartConfig.yAxis],
+                yAxis: getYAxesOptions(firstChartConfig.yAxis, secondChartConfig.yAxis, needToHideSecondYAxis),
                 tooltip: {
                     ...(!!uniqueDescriptionFieldKeys?.length && {
                         showTitle: true,

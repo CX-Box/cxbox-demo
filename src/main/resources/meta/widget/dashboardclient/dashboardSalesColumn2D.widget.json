@@ -28,7 +28,11 @@
       "xValueFieldKey": "clientName",
       "yValueFieldKey": "sum",
       "groupFieldKey": "productName",
-      "mode": "LR"
+      "mode": "LR",
+      "valuePosition": "inner",
+      "yLine": null,
+      "yGrid": null,
+      "yLabel": null
     }
   }
 }

@@ -393,6 +393,12 @@ export interface Chart2DConfig extends ChartRowsConfig {
     yMax?: number
     yMin?: number
     yStep?: number
+    /** Set to null to hide the value axis line. Omit to show it. */
+    yLine?: null
+    /** Set to null to hide the value axis grid. Omit to show it. */
+    yGrid?: null
+    /** Set to null to hide the value axis tick labels. Omit to show them. */
+    yLabel?: null
     groupFieldKey?: string
     stack?: boolean
     descriptionFieldKey?: string[]

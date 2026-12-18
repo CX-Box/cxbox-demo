@@ -1,5 +1,6 @@
 import { LineConfig } from '@ant-design/plots/es/components/line'
 import { ColumnConfig } from '@ant-design/plots/es/components/column'
+import { DualAxesConfig } from '@ant-design/plots/es/components/dual-axes'
 import { Axis } from '@antv/g2plot/src/types/axis'
 import { Chart2DWidgetMeta, CustomWidgetTypes } from '@interfaces/widget'
 import { getValueLabel } from '../../utils'
@@ -35,4 +36,24 @@ export const getCombinedAxisOptions = (firstChartAxis?: Axis, secondChartAxis?: 
               title: firstChartAxis.title || secondChartAxis.title
           }
         : {}
+}
+
+export const getYAxesOptions = (left: Axis | undefined, right: Axis | undefined, sync: boolean): DualAxesConfig['yAxis'] => {
+    if (!sync || !left || !right) {
+        return [left, right]
+    }
+
+    // Draw each part of the shared scale once. Only the parts hidden on the left can appear on the right.
+    const shared = getCombinedAxisOptions(left, right)
+    return [
+        { ...left, ...shared },
+        {
+            ...shared,
+            title: null,
+            tickLine: null,
+            line: left.line === null ? right.line : null,
+            grid: left.grid === null ? right.grid : null,
+            label: left.label === null ? right.label : null
+        }
+    ]
 }

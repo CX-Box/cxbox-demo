@@ -51,7 +51,15 @@ export function getValueLabel(
     const reflected = mode === 'TB' || mode === 'RL'
     // The column of the value grows down or to the left.
     const growsBack = (value: number) => value < 0 !== reflected
-    const style = { fill: '#fff', stroke: '#000', lineWidth: 1, fontWeight: 700 }
+    const style = {
+        fill: '#fff',
+        stroke: '#000',
+        lineWidth: 1.8,
+        lineJoin: 'round' as const,
+        shadowColor: 'rgba(0, 0, 0, 0.6)',
+        shadowOffsetY: -1,
+        fontWeight: 700
+    }
 
     return {
         // Bar's right position follows the value end, including negative values.

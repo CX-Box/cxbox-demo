@@ -128,7 +128,10 @@ export const useChart2D = (meta: Chart2DWidgetMeta, needToChangeGroupFieldData?:
                         title: {
                             text: yValueFieldMeta.title
                         }
-                    })
+                    }),
+                    line: options.chart2D.yLine === null ? null : {},
+                    grid: options.chart2D.yGrid === null ? null : {},
+                    label: options.chart2D.yLabel === null ? null : {}
                 },
                 tooltip: {
                     ...(descriptionFieldKey && {

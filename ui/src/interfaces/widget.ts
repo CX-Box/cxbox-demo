@@ -407,6 +407,8 @@ export interface Chart2DWidgetMeta extends Omit<AppWidgetTableMeta, 'type'> {
 
 export interface Dual2DConfig extends ChartRowsConfig {
     widgets: string[]
+    /** Share one Y scale for different fields measured in the same units. Identical fields always share a scale. */
+    syncYAxes?: boolean
 }
 
 export interface DualAxes2DWidgetMeta extends Omit<AppWidgetTableMeta, 'type'> {

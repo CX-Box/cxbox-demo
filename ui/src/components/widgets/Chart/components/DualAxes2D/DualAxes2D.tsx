@@ -24,7 +24,10 @@ const DualAxes2D: React.FC<DualAxes2DProps> = ({ meta }) => {
     const firstChartConfig = useChart2D(firstChartWidgetMeta)
     const secondChartConfig = useChart2D(secondChartWidgetMeta, true)
 
-    const needToHideSecondYAxis = firstChartConfig?.yField === secondChartConfig?.yField
+    const firstYField = firstChartConfig?.yField as string
+    const secondYField = secondChartConfig?.yField as string
+    const needToHideSecondYAxis = firstYField === secondYField || !!optionsDual2D?.syncYAxes
+    const sync = needToHideSecondYAxis ? firstYField : false
 
     const uniqueDescriptionFieldKeys = useMemo(() => {
         const firstChartDescriptionFieldKey = firstChartWidgetMeta?.options?.chart2D?.descriptionFieldKey
@@ -40,18 +43,16 @@ const DualAxes2D: React.FC<DualAxes2DProps> = ({ meta }) => {
             secondChartConfig && {
                 data: [firstChartConfig.data, secondChartConfig.data],
                 xField: firstChartConfig.xField as string,
-                yField: [firstChartConfig.yField as string, secondChartConfig.yField as string],
+                yField: [firstYField, secondYField],
                 geometryOptions: [
                     getGeometryOption(firstChartWidgetMeta, firstChartConfig),
                     getGeometryOption(secondChartWidgetMeta, secondChartConfig)
                 ],
-                ...(needToHideSecondYAxis && {
-                    meta: {
-                        [firstChartConfig.yField as string]: {
-                            sync: true
-                        }
-                    }
-                }),
+                // G2Plot merges options on update. Reset sync when a chart switches back to separate scales.
+                meta: {
+                    [firstYField]: { sync },
+                    [secondYField]: { sync }
+                },
                 xAxis: getCombinedAxisOptions(firstChartConfig.xAxis, secondChartConfig.xAxis),
                 yAxis: needToHideSecondYAxis
                     ? [
@@ -78,9 +79,12 @@ const DualAxes2D: React.FC<DualAxes2DProps> = ({ meta }) => {
         [
             firstChartConfig,
             firstChartWidgetMeta,
+            firstYField,
             needToHideSecondYAxis,
             secondChartConfig,
             secondChartWidgetMeta,
+            secondYField,
+            sync,
             uniqueDescriptionFieldKeys
         ]
     )

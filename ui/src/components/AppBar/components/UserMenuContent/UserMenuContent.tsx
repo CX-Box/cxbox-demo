@@ -4,7 +4,7 @@ import { shallowEqual, useDispatch } from 'react-redux'
 import cn from 'classnames'
 import { useAppSelector } from '@store'
 import Button from '../../../ui/Button/Button'
-import { actions, interfaces } from '@cxbox-ui/core'
+import { actions } from '@cxbox-ui/core'
 import { EFeatureSettingKey } from '@interfaces/session'
 import styles from './UserMenuContent.less'
 import { useTranslation } from 'react-i18next'
@@ -28,7 +28,6 @@ export const UserMenuContent: React.FC = () => {
     )
     const handleLogout = React.useCallback(() => dispatch(actions.logout(null)), [dispatch])
     const fullName = `${lastName} ${firstName}`
-    const sortedRoles = React.useMemo(() => [...(roles || [])]?.sort(roleComparator), [roles])
     const { t } = useTranslation()
 
     return (
@@ -41,7 +40,7 @@ export const UserMenuContent: React.FC = () => {
             </div>
             <Divider className={styles.divider} />
             <div className={cn(styles.rolesList)}>
-                {sortedRoles?.map(i => {
+                {roles?.map(i => {
                     return (
                         <div
                             className={cn(styles.roleButtonWrapper, {
@@ -71,15 +70,3 @@ export const UserMenuContent: React.FC = () => {
 }
 
 export default React.memo(UserMenuContent)
-
-function roleComparator(a: interfaces.UserRole, b: interfaces.UserRole) {
-    if (a.value > b.value) {
-        return 1
-    }
-
-    if (a.value < b.value) {
-        return -1
-    }
-
-    return 0
-}

@@ -13,8 +13,7 @@ services:
       CXBOX_APP_2: 'cxbox-demo-node-2:8080'
       KEYCLOAK_1: 'keycloak:9080'
     ports:
-      - "82:80"
-      - "442:443"
+      - "127.0.0.1:82:80"
     restart: always
     depends_on:
       - cxbox-demo-node-1
@@ -48,12 +47,10 @@ services:
       ACTIVEMQ_PORT: 61616
       BROKER_TYPE: activemq
       STOMP_PORT: 61613
-      JAVA_TOOL_OPTIONS: '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:8989'
     expose:
       - 8080
     ports:
       - "127.0.0.1:8081:8080"
-      - "127.0.0.1:8981:8989"
     restart: always
     depends_on:
       - cxbox_postgres
@@ -86,12 +83,10 @@ services:
       ACTIVEMQ_PORT: 61616
       BROKER_TYPE: activemq
       STOMP_PORT: 61613
-      JAVA_TOOL_OPTIONS: '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:8989'
     expose:
       - 8080
     ports:
       - "127.0.0.1:8082:8080"
-      - "127.0.0.1:8982:8989"
     restart: always
     depends_on:
       - cxbox_postgres
@@ -112,10 +107,12 @@ services:
       KC_METRICS_ENABLED: "true"
       COMMENT: "If you get error `HTTPS required` on MacOS. FIX: In Docker Desktop network configuration: Settings → Resources → Network → Port binding behavior  set to: 'Localhost by default' (https://github.com/quarkusio/quarkus/discussions/48905)"
       KC_BOOTSTRAP_ADMIN_USERNAME: cxbox_admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${CXBOX_DEMO_KEYCLOAK_PASSWORD:-ASfj123214LASJhFLASldkasF3LhDGASF}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${CXBOX_KEYCLOAK_PASSWORD:?Set CXBOX_KEYCLOAK_PASSWORD}
     command: start-dev --import-realm --features=scripts
     volumes:
-      - ./docker/keycloak-config:/opt/keycloak/data/import/
+      - ./docker/keycloak-config/master-realm.json:/opt/keycloak/data/import/master-realm.json:ro
+      - ./docker/keycloak-config/cxbox-realm.json:/opt/keycloak/data/import/cxbox-realm.json:ro
+      - ./docker/keycloak-config/cxbox-users-0.json:/opt/keycloak/data/import/cxbox-users-0.json:ro
     ports:
       - "127.0.0.1:9080:9080"
       - "127.0.0.1:9443:9443"

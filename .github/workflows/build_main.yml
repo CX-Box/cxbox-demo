@@ -75,6 +75,17 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/cxbox-demo:latest
+      - name: Prepare Compose environment
+        id: compose_env
+        if: matrix.java == '17'
+        env:
+          CXBOX_KEYCLOAK_PASSWORD: ${{ secrets.CXBOX_KEYCLOAK_PASSWORD }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          set +x
+          install -m 600 /dev/null .env
+          echo "CXBOX_KEYCLOAK_PASSWORD='${CXBOX_KEYCLOAK_PASSWORD:?}'" > .env
+          echo "MAIL_PASSWORD='$MAIL_PASSWORD'" >> .env
       - name: prepare - stop all containers from previous deploy
         if: matrix.java == '17'
         uses: appleboy/ssh-action@55dabf81b49d4120609345970c91507e2d734799
@@ -84,8 +95,7 @@ jobs:
           password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
           port: 22
           script: |
-            sudo mkdir /home/cxbox/demo || true
-            sudo chmod -R 777 /home/cxbox/demo || true
+            install -d -m 700 /home/cxbox/demo /home/cxbox/.demo-scp || exit 1
             cd /home/cxbox/demo
             sudo docker ps
             sudo docker compose -f docker-compose-prod.yml rm -svfa || true
@@ -96,30 +106,19 @@ jobs:
       - name: prepare - copy files from new release and delete old files
         if: matrix.java == '17'
         uses: appleboy/scp-action@8a92fcdb1eb4ffbf538b2fa286739760aac8a95b
+        env:
+          SCP_TAR_TMP_PATH: /home/cxbox/.demo-scp/
         with:
           host: 188.124.37.74
           username:  ${{ secrets.CXBOX_DEMO_SSH_USER }}
           password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
           port: 22
-          source: "docker,docker-compose-prod.yml"
+          source: "docker,docker-compose-prod.yml,.env,!docker/keycloak-config/master-users-0.json"
           target: /home/cxbox/demo
           rm: true
-      - name: prepare - add docker env varialbes populated from secrets
-        if: matrix.java == '17'
-        uses: appleboy/ssh-action@55dabf81b49d4120609345970c91507e2d734799
-        env:
-          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
-        with:
-          host: 188.124.37.74
-          username: ${{ secrets.CXBOX_DEMO_SSH_USER }}
-          password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
-          port: 22
-          envs: MAIL_PASSWORD
-          script: |
-            sudo mkdir /home/cxbox/demo || true
-            sudo chmod -R 777 /home/cxbox/demo || true
-            cd /home/cxbox/demo
-            echo "MAIL_PASSWORD=$MAIL_PASSWORD" > '.env'
+      - name: Remove runner environment file
+        if: always() && steps.compose_env.outcome == 'success'
+        run: rm -f .env
       - name: start
         if: matrix.java == '17'
         uses: appleboy/ssh-action@55dabf81b49d4120609345970c91507e2d734799
@@ -129,7 +128,7 @@ jobs:
           password: ${{ secrets.CXBOX_DEMO_SSH_PASSWORD }}
           port: 22
           script: |
-            sudo chmod -R 777 /home/cxbox/demo || true
+            chmod 700 /home/cxbox/demo || exit 1
             cd /home/cxbox/demo
             sudo docker compose -f docker-compose-prod.yml up -d --wait -t 60
             docker ps

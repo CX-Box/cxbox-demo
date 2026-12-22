@@ -41,6 +41,18 @@ const ssoAuthEpic: RootEpic = action$ =>
         )
     )
 
+function sortRoles(roles: LoginResponse['roles']) {
+    return roles?.slice().sort((a, b) => {
+        if (a.value > b.value) {
+            return 1
+        }
+        if (a.value < b.value) {
+            return -1
+        }
+        return 0
+    })
+}
+
 const loginEpic: RootEpic = (action$, state$, { api }) =>
     action$.pipe(
         filter(actions.login.match),
@@ -54,7 +66,7 @@ const loginEpic: RootEpic = (action$, state$, { api }) =>
                         loginDone({
                             devPanelEnabled: data.devPanelEnabled,
                             activeRole: data.activeRole,
-                            roles: data.roles,
+                            roles: sortRoles(data.roles),
                             firstName: data.firstName,
                             lastName: data.lastName,
                             login: data.login,
@@ -116,7 +128,7 @@ export const loginByAnotherRoleEpic: RootEpic = (action$, state$, { api }) =>
                         loginDone({
                             devPanelEnabled: data.devPanelEnabled,
                             activeRole: data.activeRole,
-                            roles: data.roles,
+                            roles: sortRoles(data.roles),
                             firstName: data.firstName,
                             lastName: data.lastName,
                             login: data.login,

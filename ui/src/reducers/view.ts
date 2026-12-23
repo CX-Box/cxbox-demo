@@ -76,6 +76,12 @@ const viewReducerBuilder = reducers
             delete state.selectedRows[bcName]
         }
     })
+    .addMatcher(actions.changeLocation.match, (state, action) => {
+        // CXBOX-294: clear validation errors when core 2.8.1 discards the pending changes.
+        if (!action.payload.isTab) {
+            state.pendingValidationFails = reducers.initialViewState.pendingValidationFails
+        }
+    })
     .addMatcher(isAnyOf(actions.apiError), (state, action) => {
         state.lastRequestError = toRequestErrorInfo(action.payload.error)
     })

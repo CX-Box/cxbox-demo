@@ -1,0 +1,35 @@
+.transfer {
+    :global(.ant-transfer-list-header) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    :global(.ant-transfer-list-header .ant-checkbox-wrapper + span) {
+        padding-left: 0;
+    }
+
+    :global(.ant-transfer-list-header-selected) {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    :global(.ant-transfer-list-header-selected > span:first-child) {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    // antd pins the title with `position: absolute; right: 12px`, so it ignores the
+    // counter width and is painted over it; static positioning keeps it in the flow.
+    // Both headers truncate with ellipsis — any locale may have longer words on either side
+    :global(.ant-transfer-list-header-title) {
+        position: static;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}

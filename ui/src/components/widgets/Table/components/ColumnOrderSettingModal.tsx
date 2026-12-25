@@ -4,6 +4,7 @@ import { ModalProps } from 'antd/lib/modal'
 import { useTranslation } from 'react-i18next'
 import { TransferProps } from 'antd/lib/transfer'
 import TemplatedTitle from '@components/TemplatedTitle/TemplatedTitle'
+import styles from './ColumnOrderSettingModal.less'
 
 interface ColumnOrderSettingModalProps extends Pick<ModalProps, 'onCancel' | 'visible'>, Pick<TransferProps, 'dataSource' | 'targetKeys'> {
     widgetName: string
@@ -36,9 +37,20 @@ const ColumnOrderSettingModal: React.FC<ColumnOrderSettingModalProps> = ({
     return (
         <Modal visible={visible} onCancel={onCancel} footer={null}>
             <Transfer
+                className={styles.transfer}
                 locale={{ itemUnit: t('column'), itemsUnit: t('columns') }}
                 dataSource={dataSource}
-                titles={[t('Main'), t('Additional')]}
+                titles={
+                    [
+                        <span key="main" title={t('Main')}>
+                            {t('Main')}
+                        </span>,
+                        <span key="additional" title={t('Additional')}>
+                            {t('Additional')}
+                        </span>
+                        // antd v3 types say string[] but actually accepts ReactNode[] at runtime
+                    ] as any
+                }
                 targetKeys={targetKeys}
                 onChange={handleChange}
                 render={item => <TemplatedTitle widgetName={widgetName} title={item.title ?? ''} />}

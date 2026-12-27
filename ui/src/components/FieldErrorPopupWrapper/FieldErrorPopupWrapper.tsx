@@ -3,8 +3,8 @@ import { Form, Tooltip } from 'antd'
 import { useAppSelector } from '@store'
 import { buildBcUrl } from '@utils/buildBcUrl'
 import { interfaces } from '@cxbox-ui/core'
-import { useTranslation } from 'react-i18next'
 import { TooltipPlacement } from 'antd/es/tooltip'
+import ValidationErrorText from '@components/ValidationErrorText/ValidationErrorText'
 import styles from './FieldErrorPopupWrapper.less'
 import cn from 'classnames'
 import { selectBcRowMeta } from '@selectors/selectors'
@@ -31,8 +31,6 @@ function FieldErrorPopupWrapper({ className, bcName, fieldKey, cursor, children,
         return (missing as string) || (rowMeta?.errors?.[fieldKey] as string)
     })
 
-    const { t } = useTranslation()
-
     let content = children
 
     if (!readOnly) {
@@ -47,7 +45,7 @@ function FieldErrorPopupWrapper({ className, bcName, fieldKey, cursor, children,
         <Tooltip
             placement={placement}
             overlayClassName={styles.error}
-            title={metaError?.length ? t(metaError) : null}
+            title={metaError?.length ? <ValidationErrorText error={metaError} /> : null}
             getPopupContainer={trigger => trigger.parentElement as HTMLElement}
         >
             <div className={cn(className, styles.content, { [styles.border]: readOnly })}>{content}</div>

@@ -1,8 +1,8 @@
 import React, { FunctionComponent } from 'react'
 import { connect } from 'react-redux'
-import { useTranslation } from 'react-i18next'
 import { Form as AntdForm, Row, Col } from 'antd'
 import Field from '@components/Field/Field'
+import ValidationErrorText from '@components/ValidationErrorText/ValidationErrorText'
 import TemplatedTitle from '@components/TemplatedTitle/TemplatedTitle'
 import { useProportionalWidgetGrid } from '@hooks/widgetGrid'
 import { buildBcUrl } from '@utils/buildBcUrl'
@@ -30,7 +30,6 @@ interface FormProps extends FormOwnProps {
  * @category Widgets
  */
 export const Form: FunctionComponent<FormProps> = ({ meta, fields, missingFields, metaErrors, cursor }) => {
-    const { t } = useTranslation()
     const { bcName, name } = meta
     const { empty, grid, visibleFlattenWidgetFields } = useProportionalWidgetGrid(meta)
 
@@ -67,7 +66,7 @@ export const Form: FunctionComponent<FormProps> = ({ meta, fields, missingFields
                                                 data-test-field-title={field?.label || field?.title}
                                                 data-test-field-key={field?.key}
                                                 validateStatus={error ? 'error' : undefined}
-                                                help={error ? <div data-test-error-text={true}>{t(error)}</div> : undefined}
+                                                help={error ? <ValidationErrorText error={error} /> : undefined}
                                             >
                                                 <Field
                                                     bcName={bcName}
@@ -86,7 +85,7 @@ export const Form: FunctionComponent<FormProps> = ({ meta, fields, missingFields
                 })}
             </Row>
         )
-    }, [grid, visibleFlattenWidgetFields, missingFields, metaErrors, meta.name, t, bcName, cursor, name])
+    }, [grid, visibleFlattenWidgetFields, missingFields, metaErrors, meta.name, bcName, cursor, name])
 
     if (empty) {
         return null

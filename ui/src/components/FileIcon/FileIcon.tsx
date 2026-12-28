@@ -3,7 +3,7 @@ import { icons } from './icons'
 import styles from './FileIcon.less'
 import cn from 'classnames'
 import { isAudioExtension } from '@utils/fileViewer'
-import PreviewIcon from '@components/FileViewer/components/PreviewIcon/PreviewIcon'
+import PreviewIcon from './components/PreviewIcon/PreviewIcon'
 
 export interface FileIconProps {
     className?: string

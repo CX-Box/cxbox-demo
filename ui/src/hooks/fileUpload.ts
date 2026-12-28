@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
-import { AddedFileInfo } from '@components/Operations/components/FileUpload/FileUpload.interfaces'
+import { AddedFileInfo } from '@interfaces/fileUpload'
 import { useAppDispatch } from '@store'
 import {
     getDoneIdsFromFilesInfo,
@@ -9,9 +9,9 @@ import {
     isFileUploadSuccess,
     needSendAllFiles,
     processFileUploadErrorMessage
-} from '@components/Operations/components/FileUpload/FileUpload.utils'
+} from '@utils/fileUpload'
 import { actions } from '@cxbox-ui/core'
-import { UPLOAD_FILE_STATUS, UPLOAD_TYPE } from '@components/Operations/components/FileUpload/FileUpload.constants'
+import { UPLOAD_FILE_STATUS, UPLOAD_TYPE } from '@constants/fileUpload'
 import { UploadFileStatus } from 'antd/es/upload/interface'
 import { useHover } from '@hooks/useHover'
 import { AxiosError } from 'axios'

@@ -1,5 +1,5 @@
 import { CellValue, Worksheet } from 'exceljs'
-import { getFileExtension } from '@components/Operations/components/FileUpload/FileUpload.utils'
+import { getFileExtension } from '@utils/fileUpload'
 // import Papa from 'papaparse'
 
 export function findColumnIndexByRow(worksheet: Worksheet, text: string, rowIndex: number = 1) {

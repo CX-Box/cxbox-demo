@@ -1,9 +1,5 @@
-import {
-    PROGRESS_STATUS_COLOR,
-    UPLOAD_FILE_STATUS,
-    UPLOAD_TO_PROGRESS_STATUS_MAP
-} from '@components/Operations/components/FileUpload/FileUpload.constants'
-import { AddedFileInfo } from '@components/Operations/components/FileUpload/FileUpload.interfaces'
+import { PROGRESS_STATUS_COLOR, UPLOAD_FILE_STATUS, UPLOAD_TO_PROGRESS_STATUS_MAP } from '@constants/fileUpload'
+import { AddedFileInfo } from '@interfaces/fileUpload'
 import { AxiosError } from 'axios'
 import { OperationError } from '@interfaces/operation'
 

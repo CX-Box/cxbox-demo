@@ -194,3 +194,24 @@
 .downloadButton {
     width: 100%;
 }
+
+// the field is the child of a flex container in the cells of the lists and tables: without the width it shrinks to its content
+.fieldRoot {
+    width: 100%;
+}
+
+// inline preview mode: minRows sets the height of the whole field (uploader + preview), the preview takes the rest
+.inlineField {
+    display: flex;
+    flex-direction: column;
+    row-gap: 8px;
+
+    > :first-child {
+        flex-shrink: 0;
+    }
+}
+
+// the form: the preview is placed close to the uploader
+.inlineFieldInForm {
+    row-gap: 1px;
+}

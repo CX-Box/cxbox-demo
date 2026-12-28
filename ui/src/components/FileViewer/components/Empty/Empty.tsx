@@ -1,6 +1,6 @@
 import React from 'react'
 import styles from './Empty.less'
-import FileIcon, { FileIconProps } from '@components/FileViewer/components/FileIcon/FileIcon'
+import FileIcon, { FileIconProps } from '@components/FileIcon/FileIcon'
 import cn from 'classnames'
 import { isDefined } from '@utils/isDefined'
 

@@ -294,6 +294,11 @@ export type FileUploadFieldMeta = CoreFileUploadFieldMeta & {
          * Where the value will come from is decided at the project level.
          */
         miniPreview?: boolean
+        /**
+         * Hides the image toolbar (rotate, zoom, reset, fullscreen) of the inline preview. Default false.
+         * Fullscreen always shows the toolbar.
+         */
+        hideImageControl?: boolean
     }
 }
 

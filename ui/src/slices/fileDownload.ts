@@ -1,7 +1,7 @@
 import { createSlice, isAnyOf, PayloadAction } from '@reduxjs/toolkit'
 import { actions } from '@cxbox-ui/core'
 import { allNotificationsClosed } from '@actions'
-import { AddedFileInfo } from '@components/Operations/components/FileUpload/FileUpload.interfaces'
+import { AddedFileInfo } from '@interfaces/fileUpload'
 
 type FileDownloadUpdate = Pick<AddedFileInfo, 'uid'> & Partial<Pick<AddedFileInfo, 'name' | 'status' | 'percent' | 'errorMessage'>>
 

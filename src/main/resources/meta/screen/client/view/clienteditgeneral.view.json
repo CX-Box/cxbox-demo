@@ -25,6 +25,16 @@
       "gridWidth": 24
     },
     {
+      "widgetName": "clientEditSuggestion",
+      "position": 40,
+      "gridWidth": 24
+    },
+    {
+      "widgetName": "clientSuggestionPickList",
+      "position": 110,
+      "gridWidth": 24
+    },
+    {
       "widgetName": "companySuggestionPickList",
       "position": 100,
       "gridWidth": 24

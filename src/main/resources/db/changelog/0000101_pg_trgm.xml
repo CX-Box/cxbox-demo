@@ -1,0 +1,14 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd"
+  logicalFilePath="db/changelog/0000101_pg_trgm.xml">
+
+  <!-- CXBOX-1456: fuzzy search. pg_trgm is a "trusted" extension since PostgreSQL 13: the database owner can create it
+       without superuser. On PostgreSQL < 13 or without the contrib package a DBA has to do it. -->
+  <changeSet id="CXBOX-1456 pg_trgm" author="cxbox" dbms="postgresql">
+    <sql>CREATE EXTENSION IF NOT EXISTS pg_trgm</sql>
+    <sql>CREATE INDEX IF NOT EXISTS client_full_name_trgm_idx ON CLIENT USING gin (lower(FULL_NAME) gin_trgm_ops)</sql>
+  </changeSet>
+
+</databaseChangeLog>

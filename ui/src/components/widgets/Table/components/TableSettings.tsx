@@ -177,8 +177,10 @@ function TableSettings({
                             <Menu.ItemGroup key="mode" title={t('Mode')}>
                                 <Menu.Item key="grouping_enabled" disabled={isIncorrectLimit} onClick={() => onChangeGroupingMode(true)}>
                                     <Tooltip title={limitWarning} trigger="hover">
-                                        <Icon component={HierarchySVG} />
-                                        {t('Hierarchy')}
+                                        <span data-test-grouping-mode="hierarchy">
+                                            <Icon component={HierarchySVG} />
+                                            {t('Hierarchy')}
+                                        </span>
                                     </Tooltip>
                                 </Menu.Item>
                                 <Menu.Item key="grouping_disabled" onClick={() => onChangeGroupingMode(false)}>

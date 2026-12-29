@@ -12,6 +12,7 @@ import { fieldShowCondition, getInternalGroupPath } from '@components/widgets/Ta
 import { numberFieldTypes } from '@constants/field'
 import { aggCellBgColorRgba, totalRowKey } from './groupingHierarchy/constants'
 import { getAggCellBgOpacity } from './groupingHierarchy/utils/aggregation'
+import { isExistRecordItem } from './groupingHierarchy/utils/isExistRecordItem'
 import FieldBaseThemeWrapper from '@components/FieldBaseThemeWrapper/FieldBaseThemeWrapper'
 import { ROW_KEY } from '@components/widgets/Table/constants'
 
@@ -51,7 +52,7 @@ export function TableCell<T extends CustomDataItem>({
     const expandRowId = isGroupingHierarchy ? getInternalGroupPath(item.key, dataItem, sortedGroupKeys) : dataItem[ROW_KEY]
     const expanded = expandedParentRowKeys?.includes(expandRowId) ?? false
 
-    const isGroupingField = !!processedMeta?.options?.groupingHierarchy?.fields?.includes(item.key)
+    const isGroupingField = sortedGroupKeys.includes(item.key)
     const aggFunction = dataItem._aggFunctions?.[item.key]
     const groupLevel = dataItem._groupLevel
     let showReadonlyField
@@ -66,7 +67,8 @@ export function TableCell<T extends CustomDataItem>({
             isGroupingHierarchy && enabledGrouping ? fieldShowCondition(item.key, dataItem, sortedGroupKeys, expandedParentRowKeys) : true
     }
 
-    const showExpandIcon = isGroupingField && dataItem[item.key] && enabledGrouping && showReadonlyField && !!dataItem.children
+    const showExpandIcon =
+        isGroupingField && isExistRecordItem(dataItem[item.key]) && enabledGrouping && showReadonlyField && !!dataItem.children
     const fieldGroupLevel = sortedGroupKeys.findIndex(sortedGroupKey => sortedGroupKey === item.key) + 1
     const countOfRecords = dataItem._countOfRecordsPerLevel?.[fieldGroupLevel] ?? 0
     const counterMode = processedMeta?.options?.groupingHierarchy?.counterMode || 'none'

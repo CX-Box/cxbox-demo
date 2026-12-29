@@ -108,7 +108,8 @@ export function useTableRows<T extends CustomDataItem>({
                               return
                           }
 
-                          if (selectEditableRow && record.id !== selectedRow?.rowId) {
+                          const isSelectedRow = selectedRow?.widgetName === widgetName && selectedRow.rowId === record.id
+                          if (selectEditableRow && !isSelectedRow) {
                               dispatch(actions.selectTableRowInit({ widgetName, rowId: record.id }))
                           } else if (!selectEditableRow && record.id !== bc?.cursor) {
                               dispatch(actions.bcSelectRecord({ bcName: bc?.name as string, cursor: record.id }))
@@ -149,6 +150,7 @@ export function useTableRows<T extends CustomDataItem>({
             onRow,
             selectEditableRow,
             selectedRow?.rowId,
+            selectedRow?.widgetName,
             widgetName
         ]
     )

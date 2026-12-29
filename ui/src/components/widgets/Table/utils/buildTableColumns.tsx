@@ -47,7 +47,7 @@ export function buildTableColumns<T extends CustomDataItem>({
     const dataColumns =
         fields?.map(item => {
             const fieldRowMeta = rowMetaFields?.find(field => field.key === item.key)
-            const isGroupingField = !!meta.options?.groupingHierarchy?.fields?.includes(item.key)
+            const isGroupingField = sortedGroupKeys.includes(item.key)
 
             return {
                 title: (

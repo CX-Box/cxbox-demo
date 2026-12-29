@@ -102,24 +102,38 @@ const Dictionary: React.FC<DictionaryProps> = props => {
             )
         }
 
-        return values?.map(item => {
-            const icon = item.icon && getIconByParams(item.icon)
+        const renderOption = (itemValue: string, iconParams?: string, hidden?: boolean) => {
+            const icon = iconParams && getIconByParams(iconParams)
+            // an option for a current value that is absent from `values` is only needed to display the value with its icon:
+            // it is not offered in the dropdown and cannot be chosen
+            const hiddenProps = hidden ? { disabled: true, style: { display: 'none' } } : undefined
             return meta.mode === EDictionaryMode.icon ? (
-                <Select.Option key={item.value}>
-                    <Tooltip title={item.value} placement="top">
+                <Select.Option key={itemValue} {...hiddenProps}>
+                    <Tooltip title={itemValue} placement="top">
                         {icon}
                     </Tooltip>
                 </Select.Option>
             ) : (
-                <Select.Option key={item.value} title={item.value}>
-                    {icon} <span data-test-field-dictionary-item={true}>{item.value}</span>
+                <Select.Option key={itemValue} title={itemValue} {...hiddenProps}>
+                    {icon} <span data-test-field-dictionary-item={true}>{itemValue}</span>
                 </Select.Option>
             )
-        })
-    }, [values, multiple, value, metaIcon, valueIcon, meta.mode])
+        }
+
+        const isInValues = (itemValue: string) => values?.some(item => item.value === itemValue)
+        const getAllValuesIcon = (itemValue: string) => rowFieldMeta?.allValues?.find(item => item.value === itemValue)?.icon
+
+        const hiddenOptions = getSelectedValues(value, multiple)
+            .filter(selectedValue => !isInValues(selectedValue))
+            .map(selectedValue => renderOption(selectedValue, getAllValuesIcon(selectedValue), true))
+        const valueOptions = (values ?? []).map(item => renderOption(item.value, item.icon))
+
+        return [...hiddenOptions, ...valueOptions]
+    }, [values, multiple, value, metaIcon, valueIcon, meta.mode, rowFieldMeta?.allValues])
 
     if (readOnly) {
-        const iconParams = values?.find(item => item.value === value)?.icon
+        // the current value may be absent from `values` (e.g. excluded from the dictionary), but `allValues` still holds its icon
+        const iconParams = rowFieldMeta?.allValues?.find(item => item.value === value)?.icon
         const icon = getIconByParams(iconParams)
         const isIconMode = meta.mode === EDictionaryMode.icon
 
@@ -161,6 +175,19 @@ const Dictionary: React.FC<DictionaryProps> = props => {
 }
 
 export default React.memo(Dictionary)
+
+/**
+ * Returns the values selected in the field: all the values of a multiple field, otherwise the value itself (none if it is empty)
+ *
+ * @param value Value of the field
+ * @param multiple Whether the field holds several values
+ */
+function getSelectedValues(value: DictionaryProps['value'], multiple?: boolean): string[] {
+    if (multiple) {
+        return ((value as interfaces.MultivalueSingleValue[]) ?? []).map(item => item.value)
+    }
+    return value ? [value as string] : []
+}
 
 /**
  * Returns Icon component

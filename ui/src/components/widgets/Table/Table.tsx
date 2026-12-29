@@ -166,7 +166,8 @@ function Table<T extends CustomDataItem>({
     const showColumnSettings = !!processedMeta?.options?.additional?.enabled
     const exportConfig = processedMeta.options?.export
     const showExport = exportConfig?.enabled
-    const showSettings = showSaveFiltersButton || showColumnSettings || showExport || enabledGrouping || isGroupingHierarchy
+    const hasGroupingFields = Boolean(isGroupingHierarchy && sortedGroupKeys.length)
+    const showSettings = showSaveFiltersButton || showColumnSettings || showExport || hasGroupingFields
     const resetSetting = useTableSettingReset(processedMeta)
     const { resultedFields } = useTableSettingResultedFields(processedMeta, sortedGroupKeys)
     const { exportTable } = useExportTable({
@@ -276,7 +277,7 @@ function Table<T extends CustomDataItem>({
                 showExport={showExport}
                 showSaveFiltersButton={showSaveFiltersButton}
                 enabledGrouping={enabledGrouping}
-                isGroupingHierarchy={isGroupingHierarchy}
+                isGroupingHierarchy={hasGroupingFields}
                 isIncorrectLimit={isIncorrectLimit}
                 bcPageLimit={bcPageLimit}
                 bcCountForShowing={bcCountForShowing}

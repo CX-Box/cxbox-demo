@@ -15,14 +15,16 @@ export const useGroupingHierarchyLevels = (meta: AppWidgetGroupingHierarchyMeta,
         return state.view.metaInProgress[bcName]
     })
     const rowMetaGroupingHierarchy = bcRowMeta?.fields.find(
-        field => sortedGroupKeys.includes(field.key) && field.defaultGroupingHierarchy
+        field =>
+            sortedGroupKeys.includes(field.key) &&
+            field.defaultGroupingHierarchy?.groupByFields.every(groupByField => sortedGroupKeys.includes(groupByField.name))
     )?.defaultGroupingHierarchy
 
     const [groupingHierarchyLevels, setGroupingHierarchyLevels] = useState<EmptyNodeLevel[] | undefined | null>()
 
     const isValidRowMetaGroupingHierarchy = useCallback(() => {
         const groupByFields = rowMetaGroupingHierarchy?.groupByFields
-        const metaGroupingHierarchyFields = meta.options?.groupingHierarchy?.fields
+        const metaGroupingHierarchyFields = meta.options?.groupingHierarchy?.fields.filter(key => sortedGroupKeys.includes(key))
 
         return (
             groupByFields &&
@@ -31,7 +33,7 @@ export const useGroupingHierarchyLevels = (meta: AppWidgetGroupingHierarchyMeta,
                 .map(groupByField => groupByField.name)
                 .every((groupByFieldName, index) => groupByFieldName === metaGroupingHierarchyFields[index])
         )
-    }, [meta.options?.groupingHierarchy?.fields, rowMetaGroupingHierarchy?.groupByFields])
+    }, [meta.options?.groupingHierarchy?.fields, rowMetaGroupingHierarchy?.groupByFields, sortedGroupKeys])
 
     const validateRowMetaGroupingHierarchy = useCallback(() => {
         rowMetaGroupingHierarchy &&

@@ -9,6 +9,7 @@ import { formGroupPathFromRecord } from '@components/widgets/Table/groupingHiera
 import { createTree } from '@components/widgets/Table/groupingHierarchy/utils/createTree'
 import { getGroupingHierarchyRowKey } from '@components/widgets/Table/groupingHierarchy/utils/getGroupingHierarchyRowKey'
 import { getGroupPaths } from '@components/widgets/Table/groupingHierarchy/utils/getGroupPaths'
+import { getGroupingFieldKeys } from '@components/widgets/Table/groupingHierarchy/utils/getGroupingFieldKeys'
 import { useGroupingHierarchyLevels } from '@components/widgets/Table/groupingHierarchy/hooks/useGroupingHierarchyLevels'
 import { useScrollToTopForTable } from '@components/widgets/Table/groupingHierarchy/hooks/useScrollToTopForTable'
 import { useAutoScrollToEditedRow } from '@components/widgets/Table/groupingHierarchy/hooks/useAutoScrollToEditedRow'
@@ -20,12 +21,14 @@ export const useGroupingHierarchy = <T extends CustomDataItem>(
     isGroupingHierarchy: boolean = false,
     hideEmptyGroups: boolean = false
 ) => {
-    const [enabledGrouping, setEnabledGrouping] = useState<boolean>(false)
+    const [groupingModeEnabled, setEnabledGrouping] = useState<boolean>(false)
     const groupingHierarchy = meta.options?.groupingHierarchy
     const sortedGroupKeys = useMemo(
-        () => meta.fields.filter(field => groupingHierarchy?.fields.includes(field.key)).map(field => field.key),
+        () => getGroupingFieldKeys(meta.fields, groupingHierarchy?.fields),
         [groupingHierarchy?.fields, meta.fields]
     )
+    const hasGroupingFields = sortedGroupKeys.length > 0
+    const enabledGrouping = isGroupingHierarchy && hasGroupingFields && groupingModeEnabled
     const bcLoading = useAppSelector(state => state.screen.bo.bc[meta.bcName].loading)
     const sorters = useAppSelector(state => state.screen.sorters[meta.bcName])
     const filters = useAppSelector(state => state.screen.filters[meta.bcName])
@@ -41,7 +44,7 @@ export const useGroupingHierarchy = <T extends CustomDataItem>(
 
     const { tree, nodeDictionary, groupsDictionary, defaultExtendedDictionary } = useMemo(
         () =>
-            isGroupingHierarchy
+            isGroupingHierarchy && hasGroupingFields
                 ? createTree(
                       bcData,
                       sortedGroupKeys,
@@ -59,6 +62,7 @@ export const useGroupingHierarchy = <T extends CustomDataItem>(
             bcData,
             filters,
             groupingHierarchyEmptyNodes,
+            hasGroupingFields,
             hideEmptyGroups,
             isGroupingHierarchy,
             meta.fields,

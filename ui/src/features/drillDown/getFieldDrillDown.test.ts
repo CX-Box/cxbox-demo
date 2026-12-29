@@ -62,6 +62,32 @@ describe('getFieldDrillDown', () => {
         })
     })
 
+    it('resolves both fields of a multifield even when the first key matches the container', () => {
+        const fields = [
+            { key: 'radio', type: 'radio', drillDown: true, drillDownKey: 'radioLink' },
+            { key: 'money', type: 'money', drillDown: true, drillDownKey: 'moneyLink' }
+        ]
+        const group = { key: 'radio', type: 'multifield', fields }
+        const state = {
+            view: { widgets: [{ name: 'caseList', bcName: 'case', fields: [group] }] },
+            data: { case: [{ id: '1', vstamp: 0, radioLink: '#/screen/radio', moneyLink: '#/screen/money' }] }
+        } as unknown as RootState
+
+        expect(getFieldDrillDown(state, rowMetaWith(), 'caseList', 'radio', '1', 'case').url).toBe('#/screen/radio')
+        expect(getFieldDrillDown(state, rowMetaWith(), 'caseList', 'money', '1', 'case').url).toBe('#/screen/money')
+    })
+
+    it('keeps the link of a column when a multifield also displays its value without a link', () => {
+        const group = { key: 'group', type: 'multifield', fields: [{ key: 'link', type: 'input' }] }
+        const list = widgetWith('caseList', { drillDownKey: 'keyLink' })
+        const state = {
+            view: { widgets: [{ ...list, fields: [group, ...list.fields] }] },
+            data: { case: [{ id: '1', vstamp: 0, keyLink: '#/screen/column' }] }
+        } as unknown as RootState
+
+        expect(fieldDrillDown(state, rowMetaWith()).url).toBe('#/screen/column')
+    })
+
     it('takes drillDownKey of a field in a block of a form', () => {
         const state = {
             view: {

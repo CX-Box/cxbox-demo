@@ -34,7 +34,7 @@ import { isTreeWidget } from '@constants/widget'
 import { DEFAULT_TREE_PARENT_FIELD_KEY, normalizeNodeId } from '@utils/tree'
 import { selectBcFilters } from '@selectors/selectors'
 import { TREE_ROOT_ID } from '@constants/tree'
-import { warnDrillDownSettingCase, warnDrillDownType } from '@features/drillDown'
+import { warnDrillDownSettings } from '@features/drillDown'
 
 const createShowConditionChecker = (state: RootState) => {
     // A new checker per event prevents reusing results after pending values change.
@@ -760,8 +760,7 @@ const checkWidgetsEpic: RootEpic = (action$, state$, { api }) =>
                 })
             })
 
-            warnDrillDownType(widgets)
-            warnDrillDownSettingCase(widgets)
+            warnDrillDownSettings(widgets)
 
             return EMPTY
         })

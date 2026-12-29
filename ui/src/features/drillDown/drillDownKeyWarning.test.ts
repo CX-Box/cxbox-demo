@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { warnDrillDownSettingCase, warnDrillDownType } from './drillDownKeyWarning'
+import { warnDrillDownSettings } from './drillDownKeyWarning'
 
 // getWidgetFields lives next to the selectors of the project, which import the store: the store needs the browser
 vi.mock('@store', () => ({}))
@@ -8,10 +8,10 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-describe('warnDrillDownType', () => {
-    const typeKeyWarnings = (widgets: Parameters<typeof warnDrillDownType>[0]) => {
+describe('warnDrillDownSettings', () => {
+    const settingWarnings = (widgets: Parameters<typeof warnDrillDownSettings>[0]) => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-        warnDrillDownType(widgets)
+        warnDrillDownSettings(widgets)
         return warn.mock.calls.map(call => String(call[0]))
     }
 
@@ -19,8 +19,32 @@ describe('warnDrillDownType', () => {
         { name: 'caseList', fields: [{ key: 'link', type: 'input', drillDown: true, drillDownKey: 'keyLink', ...field }] }
     ]
 
+    it.each([{ drillDown: true }, { drillDownKey: 'link' }, { drillDownTypeKey: 'type' }])(
+        'warns once about %j on the multifield itself',
+        settings => {
+            const field = { key: 'group', type: 'multifield', ...settings }
+            expect(settingWarnings([{ name: 'caseList', fields: [field] }])).toEqual([
+                'Widget "caseList", field "group": drilldown is not supported on the multifield itself. Configure it on individual fields.'
+            ])
+        }
+    )
+
+    it('warns about both incorrect casing and unsupported settings on the multifield itself', () => {
+        const group = { key: 'group', type: 'multifield', drilldown: true, drillDownTypeKey: 'type' }
+        expect(settingWarnings([{ name: 'caseList', fields: [group] }])).toEqual([
+            'Widget "caseList", field "group": "drilldown" is not read, the drilldown setting is "drillDown"',
+            'Widget "caseList", field "group": drilldown is not supported on the multifield itself. Configure it on individual fields.'
+        ])
+    })
+
+    it('allows links on the fields inside a multifield', () => {
+        const fields = [{ key: 'link', type: 'input', drillDown: true, drillDownKey: 'keyLink' }]
+        const group = { key: 'group', type: 'multifield', drillDown: false, fields }
+        expect(settingWarnings([{ name: 'caseList', fields: [group] }])).toEqual([])
+    })
+
     it('warns about drillDownTypeKey without drillDownKey', () => {
-        expect(typeKeyWarnings(listWith({ drillDownKey: undefined, drillDownTypeKey: 'keyType' }))).toEqual([
+        expect(settingWarnings(listWith({ drillDownKey: undefined, drillDownTypeKey: 'keyType' }))).toEqual([
             'Widget "caseList", field "link": "drillDownTypeKey" works only with "drillDownKey", it is not used'
         ])
     })
@@ -31,11 +55,11 @@ describe('warnDrillDownType', () => {
         { drillDownKey: undefined, drillDownTypeKey: undefined },
         { drillDownKey: undefined, drillDownTypeKey: '' }
     ])('does not warn about %j', field => {
-        expect(typeKeyWarnings(listWith(field))).toEqual([])
+        expect(settingWarnings(listWith(field))).toEqual([])
     })
 
     it('finds the field in a block of a form', () => {
-        const messages = typeKeyWarnings([
+        const messages = settingWarnings([
             {
                 name: 'caseForm',
                 fields: [{ blockId: 1, name: 'Links', fields: [{ key: 'link', type: 'input', drillDownTypeKey: 'keyType' }] }]
@@ -44,23 +68,15 @@ describe('warnDrillDownType', () => {
 
         expect(messages).toEqual(['Widget "caseForm", field "link": "drillDownTypeKey" works only with "drillDownKey", it is not used'])
     })
-})
-
-describe('warnDrillDownSettingCase', () => {
-    const caseWarnings = (widgets: Parameters<typeof warnDrillDownSettingCase>[0]) => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-        warnDrillDownSettingCase(widgets)
-        return warn.mock.calls.map(call => String(call[0]))
-    }
 
     it('warns about a drilldown setting in another case', () => {
         expect(
-            caseWarnings([{ name: 'caseList', fields: [{ key: 'link', type: 'input', drilldown: true, drillDownKey: 'keyLink' }] }])
+            settingWarnings([{ name: 'caseList', fields: [{ key: 'link', type: 'input', drilldown: true, drillDownKey: 'keyLink' }] }])
         ).toEqual(['Widget "caseList", field "link": "drilldown" is not read, the drilldown setting is "drillDown"'])
     })
 
     it.each(['drilldownKey', 'drilldownTypeKey', 'drilldowntitle', 'DRILLDOWNTITLEKEY'])('warns about %s', name => {
-        const messages = caseWarnings([{ name: 'caseList', fields: [{ key: 'link', type: 'input', drillDown: true, [name]: 'x' }] }])
+        const messages = settingWarnings([{ name: 'caseList', fields: [{ key: 'link', type: 'input', drillDown: true, [name]: 'x' }] }])
 
         expect(messages).toHaveLength(1)
         expect(messages[0]).toContain(`"${name}" is not read`)
@@ -68,7 +84,7 @@ describe('warnDrillDownSettingCase', () => {
 
     it('does not warn about the settings written as the front reads them', () => {
         expect(
-            caseWarnings([
+            settingWarnings([
                 {
                     name: 'caseList',
                     fields: [
@@ -88,7 +104,7 @@ describe('warnDrillDownSettingCase', () => {
     })
 
     it('finds a field in a block of a form and a field of a multifield', () => {
-        const messages = caseWarnings([
+        const messages = settingWarnings([
             {
                 name: 'caseForm',
                 fields: [
@@ -110,6 +126,7 @@ describe('warnDrillDownSettingCase', () => {
         ])
 
         expect(messages).toEqual([
+            'Widget "caseForm", field "multi": drilldown is not supported on the multifield itself. Configure it on individual fields.',
             'Widget "caseForm", field "money": "drilldown" is not read, the drilldown setting is "drillDown"',
             'Widget "caseForm", field "link": "drilldownKey" is not read, the drilldown setting is "drillDownKey"'
         ])

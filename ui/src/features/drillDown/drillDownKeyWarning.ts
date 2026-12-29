@@ -1,5 +1,5 @@
 import { FieldType, WidgetMeta } from '@cxbox-ui/core'
-import { DrillDownWidgetField, getWidgetFields } from './getDrillDownWidgetField'
+import { getWidgetFieldsWithMultifields } from './getDrillDownWidgetField'
 
 type WidgetFields = Pick<WidgetMeta, 'name' | 'fields'>
 
@@ -10,53 +10,30 @@ const drillDownSettings = ['drillDown', 'drillDownKey', 'drillDownTypeKey', 'dri
 
 const drillDownSettingByLowerCase = new Map(drillDownSettings.map(name => [name.toLowerCase(), name]))
 
-/**
- * The fields of a widget with the fields of the blocks of a form and the fields of a multifield: each of them is a field
- * of the meta with its own drilldown settings
- */
-const getWidgetFieldsWithMultifields = (widget: WidgetFields) =>
-    getWidgetFields(widget).flatMap(field => {
-        const multifieldFields = (field as { fields?: unknown }).fields
-
-        return field.type === FieldType.multifield && Array.isArray(multifieldFields)
-            ? [field, ...(multifieldFields as DrillDownWidgetField[])]
-            : [field]
-    })
-
-/**
- * Warns in the console about each drillDownTypeKey without drillDownKey, once when the view is opened: the type is only for
- * the link from the record. The value of drillDownTypeKey is in the data, the drilldown warns about an unknown one
- * (warnFieldDrillDown)
- */
-export const warnDrillDownType = (widgets: WidgetFields[]) => {
-    widgets.forEach(widget => {
-        getWidgetFields(widget).forEach(field => {
-            const fieldName = `Widget "${widget.name}", field "${field.key}"`
-
-            if (field.drillDownTypeKey && !field.drillDownKey) {
-                console.warn(`${fieldName}: "drillDownTypeKey" works only with "drillDownKey", it is not used`)
-            }
-        })
-    })
-}
-
-/**
- * Warns in the console about each drilldown setting of a field written in another case ("drilldown" instead of "drillDown"),
- * once when the view is opened: the front and the backend read only the exact name, such a setting does nothing.
- * The fields of the blocks of a form and of a multifield are checked too
- */
-export const warnDrillDownSettingCase = (widgets: WidgetFields[]) => {
+/** Warn once when the view opens about settings that cannot be used. */
+export const warnDrillDownSettings = (widgets: WidgetFields[]) => {
     widgets.forEach(widget => {
         getWidgetFieldsWithMultifields(widget).forEach(field => {
+            const fieldName = `Widget "${widget.name}", field "${field.key}"`
+
             Object.keys(field).forEach(name => {
                 const setting = drillDownSettingByLowerCase.get(name.toLowerCase())
 
                 if (setting && setting !== name) {
-                    console.warn(
-                        `Widget "${widget.name}", field "${field.key}": "${name}" is not read, the drilldown setting is "${setting}"`
-                    )
+                    console.warn(`${fieldName}: "${name}" is not read, the drilldown setting is "${setting}"`)
                 }
             })
+
+            if (field.type === FieldType.multifield) {
+                if (field.drillDown || field.drillDownKey || field.drillDownTypeKey) {
+                    console.warn(`${fieldName}: drilldown is not supported on the multifield itself. Configure it on individual fields.`)
+                }
+                return
+            }
+
+            if (field.drillDownTypeKey && !field.drillDownKey) {
+                console.warn(`${fieldName}: "drillDownTypeKey" works only with "drillDownKey", it is not used`)
+            }
         })
     })
 }

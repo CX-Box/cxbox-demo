@@ -8,7 +8,7 @@
  * @module features/drillDown
  */
 export { EDrillDownTooltipValue } from './constants'
-export { warnDrillDownSettingCase, warnDrillDownType } from './drillDownKeyWarning'
+export { warnDrillDownSettings } from './drillDownKeyWarning'
 export { default as getDrillDownWidgetField, getWidgetFields } from './getDrillDownWidgetField'
 export type { DrillDownWidgetField } from './getDrillDownWidgetField'
 export { default as getFieldDrillDown } from './getFieldDrillDown'

@@ -40,6 +40,7 @@ export const SelectionTable = ({ ...props }: SelectionTableProps) => {
                             onChange={e => {
                                 changeItem(record, { primary: e.target.checked ?? null })
                             }}
+                            onClick={event => event.stopPropagation()}
                         />
                     )
                 }

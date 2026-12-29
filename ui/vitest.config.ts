@@ -17,6 +17,9 @@ export default defineConfig({
     test: {
         include: ['src/**/*.test.{ts,tsx}'],
         environment: 'node',
-        setupFiles: ['./vitest.setup.ts']
+        setupFiles: ['./vitest.setup.ts'],
+        // The ESM build of the core imports named exports of the CommonJS @reduxjs/toolkit, which Node does not allow:
+        // the core goes through Vite, so tests can import its values (enums, type guards)
+        server: { deps: { inline: ['@cxbox-ui/core'] } }
     }
 })

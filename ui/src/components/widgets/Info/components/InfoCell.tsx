@@ -7,6 +7,7 @@ import { interfaces } from '@cxbox-ui/core'
 import { AppWidgetInfoMeta, ETitleMode } from '@interfaces/widget'
 import styles from './InfoCell.less'
 import FieldBaseThemeWrapper from '@components/FieldBaseThemeWrapper/FieldBaseThemeWrapper'
+import { isFieldDrillDown } from '@features/drillDown'
 
 export interface ValueCellProps {
     row: interfaces.LayoutRow
@@ -20,7 +21,8 @@ function InfoCell({ field, colSpan, row, meta, cursor, onDrillDown }: ValueCellP
     const data: interfaces.DataItem = useAppSelector(state => state.data[meta.bcName]?.find(i => i.id === cursor)) as interfaces.DataItem
 
     const dataId = data?.id
-    const separateDrillDownTitle = field.drillDown && (field.drillDownTitle || (field.drillDownTitleKey && data[field.drillDownTitleKey]))
+    const separateDrillDownTitle =
+        isFieldDrillDown(field, data) && (field.drillDownTitle || (field.drillDownTitleKey && data[field.drillDownTitleKey]))
     const handleDrillDown = useCallback(() => {
         onDrillDown(meta.name, dataId, meta.bcName, field.key)
     }, [onDrillDown, meta, dataId, field.key])

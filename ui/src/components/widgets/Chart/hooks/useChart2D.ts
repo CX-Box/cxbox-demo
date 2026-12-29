@@ -9,6 +9,7 @@ import { LineConfig } from '@ant-design/plots/es/components/line'
 import { DataItem } from '@cxbox-ui/core'
 import { FieldType } from '@cxbox-ui/schema'
 import { Chart2DWidgetMeta, CustomWidgetTypes } from '@interfaces/widget'
+import { isFieldDrillDown } from '@features/drillDown'
 
 const emptyObject = {}
 const emptyArray: DataItem[] = []
@@ -62,11 +63,11 @@ export const useChart2D = (meta: Chart2DWidgetMeta, needToChangeGroupFieldData?:
 
     const onDrillDown = useCallback(
         (item: DataItem) => {
-            if (xValueFieldMeta?.drillDown) {
+            if (xValueFieldMeta && isFieldDrillDown(xValueFieldMeta, item)) {
                 dispatch(actions.userDrillDown({ widgetName: name, bcName, fieldKey: xValueFieldMeta?.key, cursor: item.id }))
             }
         },
-        [dispatch, bcName, name, xValueFieldMeta?.drillDown, xValueFieldMeta?.key]
+        [dispatch, bcName, name, xValueFieldMeta]
     )
 
     // The chart binds its click once, when it is created. A tab with a chart of the same business component keeps

@@ -42,6 +42,7 @@ import { FlowAnalysisGraphConfig } from '@ant-design/graphs/es/components/flow-a
 import { IEdge, INode } from './interfaces'
 import styles from './RelationGraph.less'
 import ChartRowsWrapper, { hasChartRowsLimit } from '../ChartRowsWrapper/ChartRowsWrapper'
+import { isFieldDrillDown } from '@features/drillDown'
 
 interface RelationGraphProps {
     meta: RelationGraphWidgetMeta
@@ -96,7 +97,13 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
         (itemId: string, itemType: 'node' | 'edge') => {
             const valueFieldMeta = itemType === 'node' ? nodeFieldMeta : edgeFieldMeta
 
-            if (valueFieldMeta?.drillDown) {
+            if (
+                valueFieldMeta &&
+                isFieldDrillDown(
+                    valueFieldMeta,
+                    initialData?.find(item => item.id === itemId)
+                )
+            ) {
                 dispatch(
                     actions.userDrillDown({
                         widgetName: name,
@@ -109,7 +116,7 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
                 dispatch(actions.bcSelectRecord({ bcName, cursor: itemId }))
             }
         },
-        [bcName, dispatch, edgeFieldMeta, name, nodeFieldMeta]
+        [bcName, dispatch, edgeFieldMeta, initialData, name, nodeFieldMeta]
     )
 
     // The graph binds its clicks once, in onReady. A tab with a graph of the same business component keeps
@@ -124,7 +131,12 @@ const RelationGraph: React.FC<RelationGraphProps> = ({ meta, setDataValidationEr
         (edgeId: string) => {
             const edgeColor = getEdgeBgColor(edgeId, initialData, edgeFieldMeta) || defaultEdgeColor
 
-            return edgeFieldMeta?.drillDown ? drillDownEdgeColor : edgeColor
+            return isFieldDrillDown(
+                edgeFieldMeta,
+                initialData?.find(item => item.id === edgeId)
+            )
+                ? drillDownEdgeColor
+                : edgeColor
         },
         [edgeFieldMeta, initialData]
     )

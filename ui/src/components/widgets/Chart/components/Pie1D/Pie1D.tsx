@@ -9,6 +9,7 @@ import { DataItem } from '@cxbox-ui/core'
 import { PieConfig } from '@ant-design/plots/es/components/pie'
 import { Pie1DWidgetMeta } from '@interfaces/widget'
 import ChartRowsWrapper from '../ChartRowsWrapper/ChartRowsWrapper'
+import { isFieldDrillDown } from '@features/drillDown'
 
 interface Pie1DProps {
     meta: Pie1DWidgetMeta
@@ -36,11 +37,11 @@ const Pie1D: React.FC<Pie1DProps> = ({ meta }) => {
 
     const onDrillDown = useCallback(
         (item: DataItem) => {
-            if (valueFieldMeta?.drillDown) {
+            if (valueFieldMeta && isFieldDrillDown(valueFieldMeta, item)) {
                 dispatch(actions.userDrillDown({ widgetName: name, bcName, fieldKey: valueFieldMeta?.key, cursor: item.id }))
             }
         },
-        [dispatch, bcName, name, valueFieldMeta?.drillDown, valueFieldMeta?.key]
+        [dispatch, bcName, name, valueFieldMeta]
     )
 
     // The chart binds its click once, when it is created. A tab with a chart of the same business component keeps

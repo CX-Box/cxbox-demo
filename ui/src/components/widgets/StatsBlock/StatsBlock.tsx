@@ -11,6 +11,7 @@ import { DataItem } from '@cxbox-ui/core'
 import { AppWidgetTableMeta, EStatsBcCursor } from '@interfaces/widget'
 import styles from './StatsBlock.less'
 import cn from 'classnames'
+import { hasFieldDrillDown, isFieldDrillDown } from '@features/drillDown'
 
 interface Props {
     meta: AppWidgetTableMeta
@@ -30,7 +31,7 @@ const StatsBlock: React.FC<Props> = ({ meta }) => {
 
     const handleClick = useCallback(
         (item: DataItem) => {
-            if (valueField?.drillDown) {
+            if (isFieldDrillDown(valueField, item)) {
                 dispatch(
                     actions.userDrillDown({ widgetName: meta.name, bcName: meta.bcName, fieldKey: valueField?.key || '', cursor: item.id })
                 )
@@ -38,10 +39,10 @@ const StatsBlock: React.FC<Props> = ({ meta }) => {
                 dispatch(actions.bcSelectRecord({ bcName: meta.bcName, cursor: item.id }))
             }
         },
-        [dispatch, meta.bcName, meta.name, valueField?.drillDown, valueField?.key]
+        [dispatch, meta.bcName, meta.name, valueField]
     )
 
-    const isBcCursorShow = !valueField?.drillDown && meta.options?.stats?.bcCursor === EStatsBcCursor.show
+    const isBcCursorShow = !hasFieldDrillDown(valueField) && meta.options?.stats?.bcCursor === EStatsBcCursor.show
     const tagFieldKey = meta.options?.stats?.tagFieldKey
 
     return (

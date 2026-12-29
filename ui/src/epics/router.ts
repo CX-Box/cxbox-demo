@@ -3,8 +3,7 @@ import { utils } from '@cxbox-ui/core'
 import { RootEpic } from '@store'
 import { actions } from '@actions'
 import { buildBcUrl } from '@utils/buildBcUrl'
-import processDrillDownInNewTab from './utils/processDrillDownInNewTab'
-import processUserDrillDown from './utils/processUserDrillDown'
+import { processDrillDownInNewTab, processUserDrillDown } from '@features/drillDown'
 
 const drillDownInNewTabChangeCursorsEpic: RootEpic = (action$, state$) =>
     action$.pipe(

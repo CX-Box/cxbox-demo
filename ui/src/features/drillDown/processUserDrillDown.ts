@@ -2,10 +2,12 @@ import { concat, EMPTY, of } from 'rxjs'
 import { DrillDownType, RowMeta } from '@cxbox-ui/core'
 import { actions } from '@actions'
 import { RootState } from '@store'
-import getDrillDownWidgetField from './getDrillDownWidgetField'
+import getFieldDrillDown from './getFieldDrillDown'
+import { warnFieldDrillDown } from './resolveFieldDrillDown'
 
 /**
- * processUserDrillDown of the core, but drillDownKey comes from the clicked widget.
+ * processUserDrillDown of the core, but drillDownKey and drillDownTypeKey come from the clicked widget (see getFieldDrillDown).
+ * The console warns when the record specifies an unknown drilldown type.
  */
 const processUserDrillDown = (
     state: RootState,
@@ -17,20 +19,20 @@ const processUserDrillDown = (
     bcUrl: string,
     fetchedRowMeta?: boolean
 ) => {
-    const drillDownField = rowMeta.fields.find(field => field.key === fieldKey)
     const route = state.router
-    const drillDownKey = getDrillDownWidgetField(state, widgetName, bcName, fieldKey)?.drillDownKey as string
-    const customDrillDownUrl = state.data[bcName]?.find(record => record.id === cursor)?.[drillDownKey] as string
-    const url = customDrillDownUrl || drillDownField?.drillDown
+    const drillDown = getFieldDrillDown(state, rowMeta, widgetName, fieldKey, cursor, bcName)
+    const { url, type, rowMetaUrl } = drillDown
 
-    return url || drillDownField?.drillDown !== route.path
+    warnFieldDrillDown(widgetName, fieldKey, drillDown)
+
+    return url || rowMetaUrl !== route.path
         ? concat(
-              fetchedRowMeta && drillDownField?.drillDownType !== DrillDownType.inner
+              fetchedRowMeta && type !== DrillDownType.inner
                   ? of(actions.bcFetchRowMetaSuccess({ bcName, rowMeta, bcUrl, cursor }))
                   : EMPTY,
               of(actions.userDrillDownSuccess({ bcName, bcUrl, cursor })),
               // A record without a link (a chart point the meta gives no drilldown) opens nothing
-              url ? of(actions.drillDown({ url, drillDownType: drillDownField?.drillDownType as DrillDownType, route })) : EMPTY
+              url ? of(actions.drillDown({ url, drillDownType: type, route })) : EMPTY
           )
         : EMPTY
 }

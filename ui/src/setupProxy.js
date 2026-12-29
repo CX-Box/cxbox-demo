@@ -1,10 +1,7 @@
 const { createProxyMiddleware } = require('http-proxy-middleware')
+const devDefaults = require('./devDefaults.json')
 
 module.exports = function (app) {
-    app.use(
-        '/api/v1',
-        createProxyMiddleware({
-            target: 'http://localhost:8080'
-        })
-    )
+    const target = process.env.REACT_APP_CXBOX_PROXY_TARGET || devDefaults.proxyTarget
+    app.use('/api/v1', createProxyMiddleware({ target }))
 }

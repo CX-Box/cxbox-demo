@@ -23,6 +23,7 @@ import WidgetTitle from '@components/WidgetTitle/WidgetTitle'
 import InnerReadWidget from '@components/widgets/CardCarouselList/components/InnerReadWidget'
 import DrillDown from '@components/ui/DrillDown/DrillDown'
 import { useDispatch } from 'react-redux'
+import { isFieldDrillDown } from '@features/drillDown'
 
 interface CardCarouselListProps {
     meta: CardCarouselListWidgetMeta
@@ -162,8 +163,6 @@ function CardCarouselList({ meta, type = 'carousel' }: CardCarouselListProps) {
     const hideCarouselPagination = !isCarousel || !totalCount || totalCount <= offsetOfPreviewPagination
     const dispatch = useDispatch()
 
-    const drillDownEnabled = widgetField?.drillDown
-
     const renderCard = (dataItem: NonNullable<typeof data>[number], index: number) => {
         if (!widgetField) {
             return null
@@ -171,7 +170,7 @@ function CardCarouselList({ meta, type = 'carousel' }: CardCarouselListProps) {
 
         const title = dataItem[cardOptions?.titleFieldKey ?? widgetField.key]
 
-        const handleDrilldown = drillDownEnabled
+        const handleDrilldown = isFieldDrillDown(widgetField, dataItem)
             ? (event?: React.MouseEvent) => {
                   event?.stopPropagation()
                   dispatch(actions.userDrillDown({ widgetName, cursor: dataItem.id, bcName, fieldKey: widgetField.key }))

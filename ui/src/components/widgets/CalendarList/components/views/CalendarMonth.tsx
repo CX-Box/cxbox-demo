@@ -35,7 +35,7 @@ import {
 } from '@components/widgets/CalendarList/utils'
 import { dayChanged, getAverageDate, monthChanged, toYMD } from '@utils/date'
 import { BcFilter, DataItem } from '@cxbox-ui/core'
-import { useFieldDrilldown } from '@hooks/useFieldDrilldown'
+import { useFieldDrilldown } from '@features/drillDown'
 import RowOperationsButton from '@components/widgets/CalendarList/components/others/RowOperations/RowOperationsButton'
 import { MoreLink } from '../others/MoreLink'
 import { useEventDataTransform } from '@components/widgets/CalendarList/hooks'
@@ -294,10 +294,11 @@ const CalendarMonth = React.forwardRef<CalendarMonthApiHandle, CalendarMonthProp
     const rowMetaInProgress = useAppSelector(selectBcMetaInProgress(internalWidget?.bcName))
     const dispatch = useDispatch()
 
-    const { drilldown: handleDrillDownByTitle, fieldMeta: titleFieldMeta } = useFieldDrilldown(
-        meta,
-        mapRefinerKeyToFieldKey(meta.options?.calendar).title
-    )
+    const {
+        drilldown: handleDrillDownByTitle,
+        fieldMeta: titleFieldMeta,
+        isDrillDown: isTitleDrillDown
+    } = useFieldDrilldown(meta, mapRefinerKeyToFieldKey(meta.options?.calendar).title)
 
     const renderMoreLinkContent: CustomContentGenerator<MoreLinkContentArg> = useCallback(arg => {
         return <MoreLink {...arg} />
@@ -383,7 +384,7 @@ const CalendarMonth = React.forwardRef<CalendarMonthApiHandle, CalendarMonthProp
                         <CalendarEvent
                             widgetName={meta.name}
                             drillDownFieldMeta={titleFieldMeta}
-                            onDrillDown={handleDrillDownByTitle}
+                            onDrillDown={isTitleDrillDown(arg.event.extendedProps as DataItem) ? handleDrillDownByTitle : undefined}
                             {...arg}
                         />
                     </div>
@@ -398,6 +399,7 @@ const CalendarMonth = React.forwardRef<CalendarMonthApiHandle, CalendarMonthProp
             internalWidgetOperations,
             internalWidgetStyle,
             isActiveRecord,
+            isTitleDrillDown,
             meta,
             rowMetaInProgress,
             titleFieldMeta,

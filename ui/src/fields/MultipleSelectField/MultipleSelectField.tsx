@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useRef } from 'react'
 import { Icon, Select as AntdSelect } from 'antd'
 import { connect } from 'react-redux'
 import cn from 'classnames'
-import useSelectDropdown from '@hooks/useSelectDropdown'
+import { useDictionaryDropdown } from '@fields/Dictionary/useDictionaryDropdown'
 import { multipleSelect_dropDownMaxCols } from '@fields/MultipleSelectField/constants'
 import Select, { SelectProps } from '@components/ui/Select/Select'
 import { buildBcUrl } from '@utils/buildBcUrl'
@@ -25,9 +25,10 @@ const MultipleSelectField: React.FunctionComponent<MultipleSelectFieldProps> = p
 
     const { value, values, onChange, readOnly } = props
     const { Option } = Select
+    const { dropdown, matches } = useDictionaryDropdown(values, selectRef, multipleSelect_dropDownMaxCols)
 
     const currentValues = useMemo(() => {
-        return values?.map(item => {
+        return matches?.map(item => {
             const valueIndex = value?.findIndex(v => v.value === item.value)
             return (
                 <Option
@@ -42,7 +43,7 @@ const MultipleSelectField: React.FunctionComponent<MultipleSelectFieldProps> = p
                 </Option>
             )
         })
-    }, [values, value, Option])
+    }, [matches, value, Option])
 
     const handleOnChange = useCallback(
         (v: string[]) => {
@@ -52,8 +53,6 @@ const MultipleSelectField: React.FunctionComponent<MultipleSelectFieldProps> = p
         },
         [onChange]
     )
-
-    const dropdown = useSelectDropdown(selectRef, multipleSelect_dropDownMaxCols)
 
     const extendedProps: SelectProps<string[]> = {
         ...props,

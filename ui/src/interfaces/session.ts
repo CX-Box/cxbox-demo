@@ -2,6 +2,7 @@ import { interfaces } from '@cxbox-ui/core'
 import { AppWidgetMeta } from '@interfaces/widget'
 
 export enum EFeatureSettingKey {
+    fuzzySearch = 'fuzzySearch',
     filterByRangeEnabled = 'filterByRangeEnabled',
     sortEnabled = 'sortEnabled',
     drillDownTooltip = 'drillDownTooltip',

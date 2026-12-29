@@ -9494,6 +9494,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fuse.js@npm:7.5.0":
+  version: 7.5.0
+  resolution: "fuse.js@npm:7.5.0"
+  checksum: 1fa51a66063b9b0579921ed1d774864e5e027719d3a4fdb469e6636befa4a9f2f7da626c07da757c6e1ef8a761c7bd3a217e6ecc8e16f0276e1a0f8dd941ff77
+  languageName: node
+  linkType: hard
+
 "generator-function@npm:^2.0.0":
   version: 2.0.1
   resolution: "generator-function@npm:2.0.1"
@@ -16475,9 +16482,11 @@ __metadata:
     eslint-plugin-prettier: "npm:3.4.1"
     exceljs: "npm:4.3.0"
     file-saver: "npm:2.0.5"
+    fuse.js: "npm:7.5.0"
     history: "npm:5.3.0"
     http-proxy-middleware: "npm:2.0.10"
     i18next: "npm:23.4.6"
+    leven: "npm:^3.1.0"
     lodash.debounce: "npm:^4.0.8"
     oidc-client-ts: "npm:3.5.0"
     pdfjs-dist: "npm:3.11.174"

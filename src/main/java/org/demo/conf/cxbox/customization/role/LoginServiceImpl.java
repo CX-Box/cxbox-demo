@@ -18,6 +18,7 @@ package org.demo.conf.cxbox.customization.role;
 
 import static org.cxbox.core.dto.LoggedUser.feature;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
@@ -32,6 +33,7 @@ import org.cxbox.api.config.CxboxBeanProperties;
 import org.cxbox.api.data.dictionary.SimpleDictionary;
 import org.cxbox.api.service.session.CoreSessionService;
 import org.cxbox.api.service.session.IUser;
+import org.cxbox.core.config.properties.SearchProperties;
 import org.cxbox.core.config.properties.UIProperties;
 import org.cxbox.core.config.properties.WidgetFieldsIdResolverProperties;
 import org.cxbox.core.dto.LoggedUser;
@@ -70,6 +72,10 @@ public class LoginServiceImpl implements LoginService {
 	private final WidgetFieldsIdResolverProperties widgetFieldsIdResolverProperties;
 
 	private final UIProperties uiProperties;
+
+	private final SearchProperties searchProperties;
+
+	private final ObjectMapper cxboxObjectMapper;
 
 	private final CxboxBeanProperties cxboxBeanProperties;
 
@@ -144,8 +150,10 @@ public class LoginServiceImpl implements LoginService {
 	 * @return Dictionary of string key and value (boolean)
 	 * Following keys were supported historically: FEATURE_COMMENTS, FEATURE_NOTIFICATIONS, FEATURE_HIDE_SYSTEM_ERRORS
 	 */
+	@SneakyThrows
 	public Collection<SimpleDictionary> getFeatureSettings() {
 		return Stream.of(
+						feature("fuzzySearch", cxboxObjectMapper.writeValueAsString(searchProperties.getFuzzy())),
 						feature(
 								WidgetFieldsIdResolverProperties.SORT_ENABLED_DEFAULT_PARAM_NAME,
 								widgetFieldsIdResolverProperties.isSortEnabledDefault()

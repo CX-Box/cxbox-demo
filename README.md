@@ -113,6 +113,16 @@ With a row named `Фёдоров Пётр Сергеевич` and the default se
 
 For `Иван Петров`, `ивн` matches in the PostgreSQL fallback. `ивна` takes two edits, so it exceeds the one-edit limit for four-letter tokens. `кит` and `кот` have an edit distance of one and a trigram similarity of `0.25`, which falls below the default threshold. For `ООО Альфа 24`, `24` matches and `25` does not. The Oracle example uses the first stage.
 
+### Dictionary search in the client edit form
+
+The `dictionary` and `multipleSelect` dropdowns search the values supplied in row metadata locally. The login response supplies `cxbox.search.fuzzy` through `featureSettings`. Enable `SEARCH_FUZZY_ENABLED` for normalized matching and `SEARCH_FUZZY_TYPO_ENABLED` for typo fallback after installing the PostgreSQL extensions.
+
+The dropdowns apply the shared fallback, token and edit-distance limits. Each approximate token must pass the browser's approximation of the PostgreSQL trigram check and Fuse.js. The dedicated `SEARCH_FUZZY_DICTIONARY_FUSE_THRESHOLD` setting defaults to `0.35`. Lower values are stricter in Fuse.js. In the shared trigram check, higher `SEARCH_FUZZY_TYPO_THRESHOLD` values are stricter. Sign in again to pick up updated settings.
+
+The `clientSuggestion` BC searches `fullName` and `address` across all its widgets. Column filters retain their existing behavior. Selecting a result stores the original dictionary value.
+
+In **General information**, try `midle` in **Importance**, `progess in` in **Status**, or `medcine` in **Field of Activity**. Expect **Middle**, **In progress** and **Medicine**, respectively.
+
 ## License
 
 CXBox Demo is an open-source project with the [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) license

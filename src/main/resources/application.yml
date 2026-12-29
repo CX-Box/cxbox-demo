@@ -32,6 +32,8 @@ cxbox:
       typo-enabled: ${SEARCH_FUZZY_TYPO_ENABLED:false}
       # Candidates must also meet the pg_trgm word similarity threshold.
       typo-threshold: ${SEARCH_FUZZY_TYPO_THRESHOLD:0.35}
+      # Browser Dictionary and MultipleSelect. Higher scores allow more approximate Fuse.js matches.
+      dictionary-fuse-threshold: ${SEARCH_FUZZY_DICTIONARY_FUSE_THRESHOLD:0.35}
       # Edit distance limit: 1 for 3–5 letter tokens, 2 for 6+ letter tokens.
       typo-max-distance: 2
       # 1 means the typo stage runs only if the exact stage finds zero rows.

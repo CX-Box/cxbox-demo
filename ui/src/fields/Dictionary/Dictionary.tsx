@@ -11,7 +11,7 @@ import { buildBcUrl } from '@utils/buildBcUrl'
 import * as dictionaryCustomIcons from '@assets/icons/dictionaryCustomIcons'
 import { AppDictionaryFieldMeta, EDictionaryMode } from '@interfaces/widget'
 import cn from 'classnames'
-import useSelectDropdown from '@hooks/useSelectDropdown'
+import { useDictionaryDropdown } from './useDictionaryDropdown'
 import { dictionary_dropDownMaxCols } from '@fields/Dictionary/constants'
 import DrillDown from '@components/ui/DrillDown/DrillDown'
 
@@ -62,14 +62,13 @@ const Dictionary: React.FC<DictionaryProps> = props => {
         }
     }, [value, multiple])
 
-    const dropdown = useSelectDropdown(selectRef, dictionary_dropDownMaxCols)
+    const { dropdown, matches } = useDictionaryDropdown(values, selectRef, dictionary_dropDownMaxCols)
 
     const extendedProps: SelectProps<string | string[]> = {
         ...props,
         mode: multiple ? 'multiple' : 'default',
         value: resultValue as string | string[],
         allowClear: !!value,
-        showSearch: true,
         ...dropdown,
         onChange: handleChange,
         dropdownMatchSelectWidth: false,
@@ -102,7 +101,7 @@ const Dictionary: React.FC<DictionaryProps> = props => {
             )
         }
 
-        return values?.map(item => {
+        return matches?.map(item => {
             const icon = item.icon && getIconByParams(item.icon)
             return meta.mode === EDictionaryMode.icon ? (
                 <Select.Option key={item.value}>
@@ -116,7 +115,7 @@ const Dictionary: React.FC<DictionaryProps> = props => {
                 </Select.Option>
             )
         })
-    }, [values, multiple, value, metaIcon, valueIcon, meta.mode])
+    }, [values, matches, multiple, value, metaIcon, valueIcon, meta.mode])
 
     if (readOnly) {
         const iconParams = values?.find(item => item.value === value)?.icon

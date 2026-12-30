@@ -9,8 +9,9 @@ import { TableSettingsItem } from '@interfaces/tableSettings'
 import { FilterGroup, FilterType } from '@interfaces/filters'
 import { saveAs } from 'file-saver'
 import { getFileNameFromDisposition } from '@utils/getFileNameFromDisposition'
-import { map, Observable } from 'rxjs'
+import { map, Observable, tap } from 'rxjs'
 import { platformSession } from '../auth/platformSession'
+import { basicCredentials, toBasicAuthHeader } from '../auth/basicCredentials'
 import { fileRequestLabel, isFileDownloadUrl, withFileRetry } from './fileRequestRetry'
 
 class Api extends CXBoxApi {
@@ -25,13 +26,17 @@ class Api extends CXBoxApi {
     }
 
     getBasicAuthRequest(login?: string, password?: string) {
-        const hash = login && btoa(`${login}:${password}`)
+        // an empty login is the SSO sign in: `platformSession` replaces this header with the token
+        const authorization = login ? toBasicAuthHeader(login, password) : 'Basic '
         const tzOffset = -new Date().getTimezoneOffset() * 60
         const entrypointUrl = `/${window.location.hash}`
-        const config: AxiosRequestConfig = { headers: { Authorization: `Basic ${hash}` } }
+        const config: AxiosRequestConfig = { headers: { Authorization: authorization } }
         return this.api$
             .request<LoginResponse>('get', utils.buildUrl`login?_tzoffset=${tzOffset}&_entrypointUrl=${entrypointUrl}`, config)
-            .pipe(map(response => response.data))
+            .pipe(
+                tap(() => login && basicCredentials.remember(authorization)),
+                map(response => response.data)
+            )
     }
 
     getNotificationList(page: number, limit: number) {

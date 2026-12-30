@@ -3,6 +3,7 @@ import { User, UserManager } from 'oidc-client-ts'
 import { OIDC_CONFIG_URL, signInCallbackDetectionOfThisBrowser } from '@constants'
 import { getNormalizedAppRouteFromUrl } from '@utils/api'
 import { Auth } from './index'
+import { basicCredentials } from './basicCredentials'
 
 const SIGN_IN_RESTARTS = 'cxbox.sign-in-restarts'
 const MAX_SIGN_IN_RESTARTS = 2
@@ -61,15 +62,19 @@ export type RedirectResult = 'redirecting' | 'failed' | 'useLoginForm'
 export const platformSession: PlatformSession = process.env['REACT_APP_NO_SSO'] ? noSsoSession() : oidcSession()
 
 /**
- * The build without SSO: the session cookie of the backend authorizes the requests, so there is nothing to add
+ * The build without SSO: the backend with HTTP Basic keeps no session, so the `Authorization` header of the login is
+ * added to every request, see {@link basicCredentials}
  */
 function noSsoSession(): PlatformSession {
     return {
         signInOnPageLoad: async () => 'nothingToDo', // not called: `AppLayout` shows the login form
-        authorizeRequest: async rqConfig => rqConfig,
+        authorizeRequest: async rqConfig => basicCredentials.authorize(rqConfig),
         authorizeWebSocketUrl: async url => url,
         signInAgain: async () => 'useLoginForm',
-        signOut: async () => 'useLoginForm'
+        signOut: async () => {
+            basicCredentials.clear()
+            return 'useLoginForm'
+        }
     }
 }
 

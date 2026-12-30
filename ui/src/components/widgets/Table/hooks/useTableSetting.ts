@@ -2,7 +2,14 @@ import { AppWidgetMeta, AppWidgetTableMeta } from '@interfaces/widget'
 import { useDispatch } from 'react-redux'
 import { useCallback, useEffect, useMemo } from 'react'
 import { TableSettingsItem, TableSettingsList } from '@interfaces/tableSettings'
-import { calculateFieldsOrder, calculateHiddenFields, createSettingPath } from '@utils/tableSettings'
+import {
+    appendMissingVisibleFields,
+    calculateFieldsOrder,
+    calculateHiddenFields,
+    createSettingPath,
+    pruneFieldOrder
+} from '@utils/tableSettings'
+import { flattenWidgetFields } from '@utils/widgetGrid'
 import { actions } from '@actions'
 import { useAppDispatch, useAppSelector } from '@store'
 import { FieldType, WidgetListField } from '@cxbox-ui/schema'
@@ -30,31 +37,22 @@ function useTableSettingUpdate(widget: AppWidgetMeta) {
     const view = useAppSelector(state => state.view)
     const { setting, settingPath } = useTableSettingMap(view.name, widget.name)
     const dispatch = useAppDispatch()
+    const metaFields = (widget as AppWidgetTableMeta).fields
+
     return useCallback(
-        (partialSetting: Partial<Omit<TableSettingsItem, 'view' | 'widget'>>, withoutRequest: boolean = false) => {
+        (partialSetting: Partial<Omit<TableSettingsItem, 'view' | 'widget' | 'id'>>) => {
             if (settingPath) {
-                dispatch(actions.changeTableSettings({ view: view.name, widget: widget.name, ...partialSetting }))
-
-                if (withoutRequest) {
-                    return
+                const updatedSetting: Omit<TableSettingsItem, 'id'> = {
+                    view: view.name,
+                    widget: widget.name,
+                    // Prune against the full metadata so temporarily hidden columns keep their positions.
+                    orderFields: pruneFieldOrder(partialSetting.orderFields ?? setting?.orderFields ?? [], flattenWidgetFields(metaFields)),
+                    addedToAdditionalFields: partialSetting.addedToAdditionalFields ?? setting?.addedToAdditionalFields ?? [],
+                    removedFromAdditionalFields: partialSetting.removedFromAdditionalFields ?? setting?.removedFromAdditionalFields ?? []
                 }
+                dispatch(actions.changeTableSettings(updatedSetting))
 
-                Object.keys(partialSetting).forEach(key => {
-                    if ((partialSetting as Record<string, any>)[key] === undefined) {
-                        delete (partialSetting as Record<string, any>)[key]
-                    }
-                })
-
-                const data = [
-                    {
-                        view: view.name,
-                        widget: widget.name,
-                        orderFields: setting?.orderFields ?? [],
-                        addedToAdditionalFields: setting?.addedToAdditionalFields ?? [],
-                        removedFromAdditionalFields: setting?.removedFromAdditionalFields ?? [],
-                        ...partialSetting
-                    }
-                ]
+                const data = [updatedSetting]
 
                 if (!setting?.id) {
                     firstValueFrom(CxBoxApiInstance.createPersonalSetting(data)).then(response => {
@@ -71,6 +69,7 @@ function useTableSettingUpdate(widget: AppWidgetMeta) {
         },
         [
             dispatch,
+            metaFields,
             setting?.addedToAdditionalFields,
             setting?.id,
             setting?.orderFields,
@@ -154,7 +153,7 @@ export function useTableSetting(
     // Changes the order of fields contained in the meta
     const changeFieldOrder = useCallback(
         (oldIndex: number, newIndex: number) => {
-            const newOrderFields = calculateFieldsOrder([], visibleFields, setting?.orderFields).map(item => item.key)
+            const newOrderFields = appendMissingVisibleFields(setting?.orderFields ?? [], visibleFields)
             const leftColumnOffset = getColumnOffset('left')
 
             const currentItem: WidgetListField | undefined = resultedFields[oldIndex - leftColumnOffset]
@@ -272,7 +271,6 @@ export function useTableSettingReset(widget: AppWidgetMeta) {
     const view = useAppSelector(state => state.view)
     const { settingPath, settingsMap } = useTableSettingMap(view.name, widget.name)
     const dispatch = useAppDispatch()
-    const updateSetting = useTableSettingUpdate(widget)
 
     return useCallback(() => {
         const currentSetting = settingPath ? settingsMap?.[settingPath] : null
@@ -282,10 +280,10 @@ export function useTableSettingReset(widget: AppWidgetMeta) {
 
         if (currentSetting && id) {
             firstValueFrom(CxBoxApiInstance.deletePersonalSetting(id)).catch(() => {
-                updateSetting(currentSetting, true)
+                dispatch(actions.changeTableSettings(currentSetting))
             })
         }
-    }, [dispatch, settingPath, settingsMap, updateSetting, view.name, widget.name])
+    }, [dispatch, settingPath, settingsMap, view.name, widget.name])
 }
 
 export function useTableSettingResultedFields(widget: AppWidgetMeta, blockedFields?: string[]) {

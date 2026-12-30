@@ -1,5 +1,6 @@
 import { TableSettingsItem, TableSettingsList, TableSettingsMap } from '../interfaces/tableSettings'
 import { WidgetListField } from '@cxbox-ui/schema'
+import type { WidgetFieldBase } from '@cxbox-ui/core'
 
 export function createSettingPath(setting: Pick<TableSettingsItem, 'view' | 'widget'>) {
     if (!setting.view || !setting.widget) {
@@ -47,6 +48,15 @@ export function calculateHiddenFields(
     hiddenFields = addedToAdditionalFields?.length ? [...hiddenFields, ...addedToAdditionalFields] : hiddenFields
 
     return hiddenFields
+}
+
+export function pruneFieldOrder(savedOrder: readonly string[], metaFields: readonly WidgetFieldBase[]): string[] {
+    const metaFieldKeys = new Set(metaFields.map(field => field.key))
+    return [...new Set(savedOrder.filter(key => metaFieldKeys.has(key)))]
+}
+
+export function appendMissingVisibleFields(existingOrder: readonly string[], visibleMetaFields: readonly WidgetFieldBase[]): string[] {
+    return [...new Set([...existingOrder, ...visibleMetaFields.map(field => field.key)])]
 }
 
 export function calculateFieldsOrder(

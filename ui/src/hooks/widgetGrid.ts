@@ -1,9 +1,9 @@
-import { isWidgetFieldBlock, LayoutCol, LayoutRow, WidgetFieldBase, WidgetFieldsOrBlocks } from '@cxbox-ui/core'
+import { LayoutCol, LayoutRow, WidgetFieldBase, WidgetFieldsOrBlocks } from '@cxbox-ui/core'
 import { useCallback, useMemo } from 'react'
 import { AppWidgetMeta } from '@interfaces/widget'
 import { useAppSelector } from '@store'
 import { selectBcUrlRowMeta } from '@selectors/selectors'
-import { isHiddenFieldByMeta, isHiddenFieldByRowMeta } from '@utils/widgetGrid'
+import { flattenWidgetFields, isHiddenFieldByMeta, isHiddenFieldByRowMeta } from '@utils/widgetGrid'
 
 const MAX_COL_SPAN = 24
 
@@ -41,19 +41,10 @@ export const useVisibleFlattenWidgetFields = <
     )
 
     return useMemo(() => {
-        return meta.fields
-            .flatMap(field => {
-                if (isWidgetFieldBlock(field)) {
-                    return field.fields
-                } else {
-                    return field
-                }
-            })
-            .filter(fieldMeta => {
-                return (
-                    !isHiddenFieldByMeta(fieldMeta) && (!checkHiddenFieldByRowMeta || !isHiddenFieldByRowMeta(fieldMeta.key, rowMetaFields))
-                )
-            })
+        return flattenWidgetFields(meta.fields).filter(
+            fieldMeta =>
+                !isHiddenFieldByMeta(fieldMeta) && (!checkHiddenFieldByRowMeta || !isHiddenFieldByRowMeta(fieldMeta.key, rowMetaFields))
+        )
     }, [meta.fields, checkHiddenFieldByRowMeta, rowMetaFields])
 }
 
